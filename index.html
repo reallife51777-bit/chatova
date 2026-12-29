@@ -292,6 +292,7 @@ select{padding:12px 4px;border:0;border-bottom:2px solid #8b909855;background:va
 main>.gp{flex:none;height:32vh}.cam>.gp{background-color:#10153d}
 .gg{grid-template-columns:repeat(3,1fr);gap:6px;padding:0 8px 8px}.gg button{position:relative;border-radius:14px}
 .gg.files{display:block}.gg.files button{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:6px;padding:12px!important;font-size:15px;text-align:left;overflow-wrap:anywhere}.gg.files button span{min-width:0;flex:1}
+.gg button>svg{width:34px;height:34px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gg button.on{outline:3px solid #18c8ff;outline-offset:-3px}.gg button.on::after{content:attr(data-n);position:absolute;top:6px;right:6px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#18c8ff;color:#06102b;font-size:14px;font-weight:700}
 .gp .go{margin:6px 12px 10px;padding:13px;border-radius:24px;background:linear-gradient(120deg,#1689F8,#7A5CF0);font-weight:700;color:#fff}
 #view .picked{position:relative}#view .picked::before{content:'✓';position:absolute;left:-34px;top:50%;margin-top:-13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#18c8ff;color:#06102b;font-weight:700;font-size:15px}
@@ -323,7 +324,9 @@ async function restore(){for(const x of[...D.chats.flatMap(c=>c.m),D.story]){if(
 function drop(ms){const c=cur;ms=ms.filter(m=>c.m.includes(m));if(!ms.length)return;const x=E('div','shade'),box=E('div','dlg'),l=E('label','ck'),ck=E('input');ck.type='checkbox';ck.className='sw';l.append(E('span','','Also delete for '+c.n),ck);
  box.append(E('h3','',ms.length>1?'Delete '+ms.length+' messages?':'Delete message?'));if(c.n!='Saved Messages')box.append(l);box.append(B('Cancel',()=>x.remove()),B('Delete',()=>{x.remove();ms.forEach(m=>{const k=c.m.indexOf(m);if(k<0)return;c.m.splice(k,1);if(m.id&&![...D.chats.flatMap(y=>y.m),D.story].some(y=>y&&y.id==m.id))idb('readwrite',s=>s.delete(m.id))});sel=null;save();draw();if(ck.checked)toast('Deleted here. Deleting for '+c.n+' needs a server (demo)')},'red'));x.append(box);document.body.append(x)}
 let player=null;const mmss=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
-function forward(ms){const h=sheet();h.box.append(E('h3','','Forward to'));D.chats.forEach(c=>h.box.append(B(c.n,()=>{h.o.remove();ms.forEach(m=>c.m.push({...m,time:now(),r:null}));save();draw();toast('Forwarded to '+c.n+(c.n=='Saved Messages'?'':' (demo)'))})))}
+function forward(ms){const o=E('div','pg'),h=E('div','phead'),back=B('',()=>o.remove(),'back'),l=E('div','list pbody');back.ariaLabel='Back';back.innerHTML=svg('M19 12H5M11 6l-6 6 6 6');h.append(back,E('b','','Forward to'));
+ D.chats.forEach(c=>{const last=c.m.at(-1),r=B('',()=>{o.remove();ms.forEach(m=>c.m.push({...m,time:now(),r:null}));save();cur=c;page='Chats';sel=reply=edit=null;$('m').value='';draw();toast('Forwarded to '+c.n+(c.n=='Saved Messages'?'':' (demo)'))}),t=E('div','mid'),av=E('span','av',c.n[0].toUpperCase());pic(av,c.photo);t.append(E('b','',c.n),E('p','',last?(last.t||'Media'):''));r.append(av,t);l.append(r)});
+ o.append(h,l);document.body.append(o)}
 function clip(m){const b=E('div','vbox'+(m.t=='Video message'?' round':'')),v=E('video'),pl=E('span','pl'),len=E('small','len',m.d?mmss(m.d):'▶');v.playsInline=true;v.preload='auto';if(m.url)v.src=m.url+'#t=0.1';
  const go=()=>{if(!m.url)return toast('This old recording was not saved');if(player&&player!=v)player.pause();player=v;v.play().catch(()=>toast('Could not play'))};
  b.onclick=e=>{e.stopPropagation();v.paused?go():v.pause()};pl.innerHTML=PLAY;v.onplay=()=>{pl.hidden=true;b.classList.add('playing')};v.onpause=()=>{pl.hidden=false;b.classList.remove('playing');if(v.ended)v.currentTime=0.1};
@@ -397,7 +400,7 @@ function draw(){
  document.documentElement.classList.toggle('dark',D.dark);$('w').hidden=D.in;
  const v=$('view');v.textContent='';v.className='scroll'+(cur?' chat':' list');$('act').textContent='';
  $('back').hidden=!cur&&!sub&&page!='New';$('f').hidden=!cur;$('nav').hidden=!!cur||page=='New';$('bar').hidden=true;
- $('title').textContent=cur?cur.n:sub||page;if(!cur&&!sub&&page=='Chats')$('title').append(E('small','','v14'));$('title').parentElement.hidden=!cur&&page=='Profile';[...$('nav').children].forEach(b=>b.className=b.dataset.p==page?'on':'');
+ $('title').textContent=cur?cur.n:sub||page;if(!cur&&!sub&&page=='Chats')$('title').append(E('small','','v15'));$('title').parentElement.hidden=!cur&&page=='Profile';[...$('nav').children].forEach(b=>b.className=b.dataset.p==page?'on':'');
  if(cur){
   if(cur.n!='Saved Messages'){const av=E('span','av hav',cur.n[0].toUpperCase());pic(av,cur.photo);$('title').prepend(av);$('title').append(E('small','',cur.channel?'Channel · demo':cur.group?'Group · demo':'last seen recently · demo'));{const hb=(d,t,fn)=>{const x=B('',fn,'hb');x.ariaLabel=t;x.innerHTML=svg(d);$('act').append(x)};if(!cur.channel){hb('M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4C11 20 4 13 5 4z','Voice call',()=>call('Voice'));hb('M3 7h12v10H3zM15 10l6-3v10l-6-3','Video call',()=>call('Video'))}hb('M12 5h.01M12 12h.01M12 19h.01','Profile',()=>peek(cur))}}
   if(cur.m.length)v.append(E('div','day','Today'));
@@ -485,29 +488,34 @@ function photoSheet(done,has){const h=sheet(),go=cam=>{h.o.remove();pick(done,ca
  if(has)h.opt('Remove photo','M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',()=>{h.o.remove();done('')},'red')}
 const setPhoto=()=>photoSheet(u=>{D.photo=u;save();draw()},D.photo);
 function toast(t){const x=E('div','toast',t);document.body.append(x);setTimeout(()=>x.remove(),2500)}
-async function tray(host,{key,accept,only,multi,onUse,onClose}){
+async function tray(host,{key,accept,only,multi,onUse,onClose,onCam}){
  const p=E('div','gp'),h=E('div','gh'),g=E('div',key=='files'?'gg files':'gg'),go=B('',()=>{const l=[...chosen];onClose();l.forEach(onUse)},'go'),chosen=new Set();go.hidden=true;
  h.append(E('b','',key=='files'?'Files':'Gallery'),B('✕',onClose));p.append(h,g,go);if(key!='files'||!host.classList.contains('cam'))host.id=='f'?host.after(p):host.append(p);if(host.id=='f')p.id='kb';
  let items=await idb('readonly',x=>x.get(key))||[];
  const marks=()=>{const l=[...chosen];[...g.children].forEach(b=>{const n=l.indexOf(b.f);b.classList.toggle('on',n>=0);b.dataset.n=n+1});go.hidden=!l.length;go.textContent='Send ('+l.length+')'};
- const fill=()=>{g.textContent='';const add=B(key=='files'?'＋  Add from phone':'＋',()=>{const i=$('file');i.accept=accept;i.multiple=true;i.value='';onFile=fs=>{items=[...fs,...items].slice(0,30);idb('readwrite',x=>x.put(items,key));if(multi)fs.forEach(f=>chosen.add(f));fill()};i.click()});add.ariaLabel='Add from phone';g.append(add);
+ const fill=()=>{g.textContent='';const add=B(key=='files'?'＋  Add from phone':'＋',()=>{const i=$('file');i.accept=accept;i.multiple=true;i.value='';onFile=fs=>{items=[...fs,...items].slice(0,30);idb('readwrite',x=>x.put(items,key));if(multi)fs.forEach(f=>chosen.add(f));fill()};i.click()});add.ariaLabel='Add from phone';if(onCam){const c=B('',()=>{onClose();onCam()});c.ariaLabel='Camera';c.innerHTML=svg(I.cam);g.append(c)}g.append(add);
   items.filter(f=>!only||f.type.startsWith(only)).forEach(f=>{const b=B('',()=>{if(!multi){onClose();return onUse(f)}chosen.has(f)?chosen.delete(f):chosen.add(f);marks()});b.f=f;
    if(key=='files')b.append(E('b','','📄'),E('span','',f.name));else{const video=f.type.startsWith('video'),t=E(video?'video':'img');t.muted=true;t.src=URL.createObjectURL(f)+(video?'#t=0.1':'');b.append(t)}g.append(b)});marks()};
  fill()}
-function chatTray(key,accept){closeKb();$('m').blur();tray($('f'),{key,accept,multi:true,onClose:closeKb,onUse:f=>{const k=f.type.split('/')[0];send({t:f.name,kind:key!='files'&&(k=='image'||k=='video')?k:'file',url:URL.createObjectURL(f),blob:f})}})}
+function chatTray(key,accept){closeKb();$('m').blur();tray($('f'),{key,accept,multi:true,onClose:closeKb,onCam:key=='gallery'?()=>{const chat=cur;compose(async url=>{const blob=await(await fetch(url)).blob();if(cur===chat)send({t:'Photo',kind:'image',url,blob})})}:null,onUse:f=>{const k=f.type.split('/')[0];send({t:f.name,kind:key!='files'&&(k=='image'||k=='video')?k:'file',url:URL.createObjectURL(f),blob:f})}})}
 let fix=null,locating=null;
 function locate(){if(fix&&Date.now()-fix.at<12e4)return Promise.resolve(fix);if(locating)return locating;
  locating=new Promise((res,rej)=>{let fails=0;const ok=p=>{fix={at:Date.now(),lat:p.coords.latitude,lng:p.coords.longitude};res(fix)},bad=e=>{if(++fails==2)rej(e)};
   navigator.geolocation.getCurrentPosition(ok,bad,{maximumAge:6e5,timeout:15000});navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:true,timeout:15000})}).finally(()=>locating=null);return locating}
-function attach(){const h=sheet(),list=E('div'),g=E('div','att');h.box.classList.add('cha');
+function contactTray(){closeKb();$('m').blur();const p=E('div','gp'),h=E('div','gh'),g=E('div','gg files');p.id='kb';h.append(E('b','','Contacts'),B('✕',closeKb));
+ const row=(icon,text,fn)=>{const b=B('',fn);b.append(E('b','',icon),E('span','',text));g.append(b)};
+ row('📱','Choose from phone contacts',async()=>{if(!(navigator.contacts&&navigator.contacts.select))return toast('This browser cannot open phone contacts. Try Chrome.');try{const got=await navigator.contacts.select(['name','tel'],{multiple:true});if(!got.length)return;closeKb();got.forEach(c=>send({t:'👤 '+((c.name||[])[0]||'')+' '+((c.tel||[])[0]||'')}))}catch(e){toast('Could not open contacts')}});
+ (D.contacts||[]).forEach(c=>row('👤',c.n+' · '+c.p,()=>{closeKb();send({t:'👤 '+c.n+' '+c.p})}));
+ p.append(h,g);$('f').after(p)}
+function attach(){const h=sheet(),g=E('div','att');h.box.classList.add('cha');
  const item=(t,d,fn)=>{const b=B('',fn),i=E('i');i.innerHTML=svg(d);b.append(i,E('small','',t));g.append(b)};
  
  item('Gallery',I.gal,()=>{h.o.remove();chatTray('gallery','image/*,video/*')});item('File',I.file,()=>{h.o.remove();chatTray('files','*/*')});
- item('Contact','M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M5 20c1-6 13-6 14 0',()=>{list.textContent='';(D.contacts||[]).forEach(c=>list.append(B(c.n+' · '+c.p,()=>{h.o.remove();send({t:'👤 '+c.n+' '+c.p})})));list.prepend(B('📱 Choose from phone contacts',async()=>{if(!(navigator.contacts&&navigator.contacts.select))return toast('This browser cannot open phone contacts. Try Chrome.');try{const got=await navigator.contacts.select(['name','tel'],{multiple:true});if(!got.length)return;h.o.remove();got.forEach(c=>send({t:'👤 '+((c.name||[])[0]||'')+' '+((c.tel||[])[0]||'')}))}catch(e){toast('Could not open contacts')}}))});
+ item('Contact','M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M5 20c1-6 13-6 14 0',()=>{h.o.remove();contactTray()});
  item('Location','M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4',async()=>{h.o.remove();const chat=cur;if(!navigator.geolocation)return toast('Location is not available here');if(!fix||Date.now()-fix.at>12e4)toast('Getting location…');
   try{const f=await locate(),t='📍 https://maps.google.com/?q='+f.lat+','+f.lng;if(cur===chat)send({t});else{chat.m.push({t,time:now()});save()}}catch(e){toast(e&&e.code==1?'Allow location for this site, then try again':'Turn on phone location and try again')}});
  if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(x=>{if(x.state=='granted')locate().catch(()=>{})},()=>{});
- h.box.append(list,g)}
+ h.box.append(g)}
 let vmode=false,rec=null,hold=0,down=false,seq=0,limit=0;
 function sync(){const t=!!$('m').value.trim();$('send').hidden=false;$('mic').hidden=false;$('mic').innerHTML=svg(vmode?I.cam:I.mic);let x=$('vflip');if(!x){x=B('',()=>{vface=vface=='user'?'environment':'user';sync();toast(vface=='user'?'Front camera':'Back camera')});x.id='vflip';$('f').append(x)}x.hidden=!vmode;$('view').classList.toggle('vm-on',vmode);x.ariaLabel=vface=='user'?'Front camera':'Back camera';x.innerHTML=svg('M7 7h10l3 3M17 17H7l-3-3M20 6v4h-4M4 18v-4h4')}
 async function record(){const video=vmode,me=++seq,chat=cur,side=vface;let st;try{st=await navigator.mediaDevices.getUserMedia(video?{video:{facingMode:side},audio:true}:{audio:true})}catch(e){down=false;return toast((video?'Camera':'Microphone')+' is not available here')}
