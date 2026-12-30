@@ -237,6 +237,8 @@ select{padding:12px 4px;border:0;border-bottom:2px solid #8b909855;background:va
 .vfoot{justify-content:flex-end}.vic.dot{font-size:24px;width:34px;border-radius:50%;background:#8b909822}
 .vbox{position:relative;margin:6px 0 6px auto;overflow:hidden;cursor:pointer;background:#000;border:3px solid #1d5cff;color:#fff;width:240px;height:160px;border-radius:18px}
 .vbox.round{width:200px;height:200px;border-radius:50%}
+.vbox .spin{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#39c2ff var(--p,25%),#ffffff33 0);-webkit-mask:radial-gradient(closest-side,#0000 82%,#000 84%);mask:radial-gradient(closest-side,#0000 82%,#000 84%);animation:spn 1.1s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+.mbp{position:absolute;left:10px;top:10px;z-index:6;padding:5px 11px;border-radius:14px;background:#000b;color:#fff;font-size:12px;font-weight:600}.round .mbp{left:50%;top:auto;bottom:18px;transform:translateX(-50%);white-space:nowrap}
 .vbox video{width:100%;height:100%;object-fit:cover;display:block}
 .vbox .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#0009;font-size:20px}
 .vbox small,.vbox .dot{position:absolute;opacity:1;padding:2px 8px;border-radius:12px;background:#0009}
@@ -726,10 +728,13 @@ let player=null;const mmss=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padS
 function forward(ms){const o=E('div','pg'),h=E('div','phead'),back=B('',()=>o.remove(),'back'),l=E('div','list pbody');back.ariaLabel='Back';back.innerHTML=svg('M19 12H5M11 6l-6 6 6 6');h.append(back,E('b','','Forward to'));
  D.chats.forEach(c=>{const last=c.m.at(-1),r=B('',()=>{o.remove();ms.forEach(m=>c.m.push({...m,list:m.list&&m.list.map(i=>({...i})),time:now(),r:null}));save();cur=c;page='Chats';sel=reply=edit=null;$('m').value='';draw();toast('Forwarded to '+c.n+(c.n=='Saved Messages'?'':' (demo)'))}),t=E('div','mid'),av=E('span','av',c.n[0].toUpperCase());pic(av,c.photo);t.append(E('b','',c.n),E('p','',last?(/^📍 http/.test(last.t||'')?'📍 Location':last.t||'Media'):''));r.append(av,t);l.append(r)});
  o.append(h,l);document.body.append(o)}
+const DL=window.DL={},mb=n=>(n/1048576).toFixed(1),mbText=(d,word)=>d&&d.t?mb(d.l)+' / '+mb(d.t)+' MB':word;
+setInterval(()=>document.querySelectorAll('.vbox[data-mp]').forEach(b=>{const d=DL[b.dataset.mp];if(!d)return;b.querySelector('.mbp').textContent=mbText(d,'Receiving video…');b.querySelector('.spin').style.setProperty('--p',(d.t?Math.max(5,d.l/d.t*100):25)+'%')}),200);
 function clip(m){const b=E('div','vbox'+(m.t=='Video message'?' round':'')),v=E('video'),pl=E('span','pl'),len=E('small','len',m.d?mmss(m.d):'▶');v.playsInline=true;v.preload='auto';if(m.url)v.src=m.url+'#t=0.1';
  const go=()=>{if(!m.url)return toast('This old recording was not saved');if(player&&player!=v)player.pause();player=v;v.play().catch(()=>toast('Could not play'))};
  b.onclick=e=>{e.stopPropagation();v.paused?go():v.pause()};pl.innerHTML=PLAY;v.onplay=()=>{pl.hidden=true;b.classList.add('playing')};v.onpause=()=>{pl.hidden=false;b.classList.remove('playing');if(v.ended)v.currentTime=0.1};
- const w=E('div','vwrap'),f=E('div','vf');b.append(v,pl,len);f.append(stamp(E('span','at'),m));w.append(b,f);w.onclick=e=>e.stopPropagation();return w}
+ const w=E('div','vwrap'),f=E('div','vf');b.append(v,pl,len);f.append(stamp(E('span','at'),m));w.append(b,f);w.onclick=e=>e.stopPropagation();
+ if(!m.url&&m.mp){b.dataset.mp=m.mp;len.hidden=true;pl.append(E('i','spin'));b.append(E('span','mbp',mbText(DL[m.mp],'Receiving video…')));b.onclick=e=>e.stopPropagation()}return w}
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 function voice(m){const b=E('div','msg me voice'),row=E('div','vrow'),wave=E('div','wave'),dur=E('span','',mmss(0)),foot=E('div','vfoot');let a=null,muted=false;
  const bars=Array.from({length:30},(_,i)=>{const x=E('i');x.style.height=(m.w?m.w[i]:20)+'%';wave.append(x);return x});
@@ -1411,12 +1416,14 @@ const api=async(path,opt={})=>{const k=await token(),r=await fetch(SB+'/rest/v1/
 const MAX=15*1048576,MARK='\u0001media|',got={},tried={};
 const file=async(path,opt={})=>{const k=await token(),r=await fetch(SB+'/storage/v1/object/'+path,{...opt,headers:{apikey:SK,Authorization:'Bearer '+k,...opt.headers}});if(!r.ok)throw r.status;return r};
 const shrink=f=>new Promise(res=>{if(!f.type.startsWith('image')||f.type=='image/gif')return res(f);const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<f.size?b:f),'image/jpeg',.85)};i.onerror=()=>res(f);i.src=u});
-async function media(){for(const m of D.chats.flatMap(c=>c.m)){if(!m.mp||got[m.mp]&&m.url==got[m.mp]||tried[m.mp]>Date.now())continue;
- try{got[m.mp]=got[m.mp]||URL.createObjectURL(await(await file('authenticated/media/'+m.mp)).blob());m.url=got[m.mp];if(D.in&&page=='Chats'&&cur&&cur.m.includes(m))draw()}catch(e){tried[m.mp]=Date.now()+30000}}}
+const pull=async path=>{const k=await token(),d=DL[path]={l:0,t:0};return new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',SB+'/storage/v1/object/authenticated/media/'+path);x.setRequestHeader('apikey',SK);x.setRequestHeader('Authorization','Bearer '+k);x.responseType='blob';x.onprogress=e=>{d.l=e.loaded;d.t=e.lengthComputable?e.total:0};x.onload=()=>{delete DL[path];x.status<300?ok(x.response):no(x.status)};x.onerror=x.ontimeout=()=>{delete DL[path];no(0)};x.send()})};
+async function media(){for(const m of D.chats.flatMap(c=>c.m)){if(!m.mp||DL[m.mp]||got[m.mp]&&m.url==got[m.mp]||tried[m.mp]>Date.now())continue;
+ try{got[m.mp]=got[m.mp]||URL.createObjectURL(await(m.kind=='video'?pull(m.mp):file('authenticated/media/'+m.mp).then(r=>r.blob())));m.url=got[m.mp];if(D.in&&page=='Chats'&&cur&&cur.m.includes(m))draw()}catch(e){tried[m.mp]=Date.now()+30000}}}
 const upload=async(path,f,up)=>{const k=await token();await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('POST',SB+'/storage/v1/object/'+path);x.setRequestHeader('apikey',SK);x.setRequestHeader('Authorization','Bearer '+k);x.setRequestHeader('Content-Type',f.type);x.upload.onprogress=e=>e.lengthComputable&&up(e.loaded/e.total);x.onload=()=>x.status<300?ok():no(x.status);x.onerror=x.ontimeout=()=>no(0);x.send(f)})};
 function ring(url,state){const paint=()=>{const el=[...$('view').querySelectorAll('img,video')].find(e=>e.src.startsWith(url));if(!el)return;const box=el.parentNode;if(getComputedStyle(box).position=='static')box.style.position='relative';let r=box.querySelector('.upring');
  if(!r){r=document.createElement('span');r.className='upring';r.style.cssText='position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;z-index:5;pointer-events:none;-webkit-mask:radial-gradient(circle,#0000 19px,#000 20px);mask:radial-gradient(circle,#0000 19px,#000 20px)';box.append(r);r.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:1400,iterations:Infinity})}
- r.style.background='conic-gradient(#1689F8 '+Math.max(6,state.p*100)+'%,#0006 0)'};const t=setInterval(paint,150);return()=>{clearInterval(t);$('view').querySelectorAll('.upring').forEach(r=>r.remove())}}
+ if(state.size){let t=box.querySelector('.mbp');if(!t){t=document.createElement('span');t.className='mbp';box.append(t)}t.textContent=mbText({l:state.p*state.size,t:state.size})}
+ r.style.background='conic-gradient(#1689F8 '+Math.max(6,state.p*100)+'%,#0006 0)'};const t=setInterval(paint,150);return()=>{clearInterval(t);$('view').querySelectorAll('.upring,.vbox:not([data-mp]) .mbp').forEach(r=>r.remove())}}
 function viewer(src){const E_=t=>document.createElement(t),o=E_('div'),v=E_('video'),bar=E_('div'),seek=E_('input'),time=E_('span');o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:50;background:#000;padding:0;display:block';
  const icon=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
  const btn=(d,label,fn)=>{const b=E_('button');b.type='button';b.ariaLabel=label;b.innerHTML=icon(d);b.style.cssText='width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffff26;color:#fff;border:0;padding:0';b.onclick=e=>{e.stopPropagation();fn()};return b};
@@ -1433,8 +1440,8 @@ async function sendMedia(c,o){if(!/^(image|video|audio)$/.test(o.kind)||!o.blob)
  let f=await shrink(o.blob);const audio=o.kind=='audio';if(f.size>(audio?10*1048576:MAX))return toast(audio?'Too big. Voice messages must be 10 MB or less.':'Too big. Photos and videos must be 15 MB or less.');
  const type=(f.type.split(';')[0]||'application/octet-stream');f=new Blob([f],{type:audio?type.replace('audio/','video/'):type});
  const me_=D.sb.id,ext=(f.type.split('/')[1]||'bin').replace(/[^a-z0-9]/gi,''),path=me_+'/'+c.uid+'/'+crypto.randomUUID()+'.'+ext,d=o.d?Math.round(o.d*10)/10:0,round=o.t=='Video message',m={t:audio?'Voice message':round?o.t:o.kind=='image'?'Photo':'Video',d,front:o.front,kind:o.kind,url:URL.createObjectURL(f),time:now(),wait:true};
- c.m.push(m);reply=null;draw();toast('Sending… (limit 15 MB)');
- const state={p:0},done=ring(m.url,state);
+ c.m.push(m);reply=null;draw();toast(o.kind=='video'?'Sending video…':'Sending… (limit 15 MB)');
+ const state={p:0,size:o.kind=='video'?f.size:0},done=ring(m.url,state);
  try{await upload('media/'+path,f,p=>state.p=p);await api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:MARK+[o.kind,path,d,round?1:0,o.front?1:0].join('|')}),headers:{Prefer:'return=minimal'}});ring_(c.uid);done();c.m.splice(c.m.indexOf(m),1);sync()}
  catch(e){done();c.m.splice(c.m.indexOf(m),1);save();draw();toast(e?'Not sent (error '+e+')':'Not sent. Check the internet.')}}
 const seen=t=>{if(!t)return'last seen a while ago';const d=Date.now()-new Date(t);if(d<75000)return'online';const x=new Date(t),today=x.toDateString()==new Date().toDateString();return'last seen '+x.toLocaleString([],today?{hour:'2-digit',minute:'2-digit'}:{dateStyle:'medium',timeStyle:'short'})};
