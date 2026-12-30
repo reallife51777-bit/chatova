@@ -1618,4 +1618,28 @@ async function realTwoStep(){if(!D.sb||!D.email)return toast('Log in first');con
 .ts .tsgo{width:100%;padding:16px;border-radius:18px;background:#fff;color:#141a3c;font-size:17px;font-weight:700}
 .ts .tsx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#fff}
 </style>
+<style>
+/* calm profile rows */
+.line{margin:0 14px!important;border-radius:0!important;padding:13px 16px!important;background:color-mix(in srgb,var(--card) 82%,transparent)!important;border-bottom:1px solid #8b909822!important;box-shadow:none}
+.line:first-of-type{border-radius:24px 24px 0 0!important}.line:last-of-type{border-radius:0 0 24px 24px!important;border-bottom:0!important}
+.line>i,.line>i:is(*){background:#6c63ff1c!important;color:#5b54d6!important;width:40px!important;height:40px!important;border-radius:50%!important}
+.line>i svg{stroke:currentColor!important}:root.dark .line>i{color:#b9b4ff!important;background:#8f88ff26!important}
+.line small{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}.line b{font-size:16px!important;font-weight:500!important}
+.me-row.me-in{background:transparent!important}.me-row.me-in>i{background:#6c63ff1c!important;color:#6c63ff!important}
+</style><style id="bgst"></style><script>
+/* living app background */
+(()=>{const st=document.getElementById('bgst');let k=0,was='';const R=':root:root:root:root:root:root';
+const paint=()=>{const mode=D.bgMode||'move',ph=D.bgPhotos||[],S=[R+' body',R+' .pg:not(.reelpg)',R+' .pf'].join(',');let c='';
+ if(mode=='photos'&&ph.length){const v=D.dark?'#05071ab0':'#ffffff8c';c=S+'{background:linear-gradient('+v+','+v+'),url("'+ph[k%ph.length]+'") center/cover fixed!important;transition:background-image 1.4s}'+R+' .scroll:not(.chat){background:transparent!important}'}
+ else{c=R+':not(.dark) body,'+R+':not(.dark) .pg:not(.reelpg),'+R+':not(.dark) .pf{background:radial-gradient(at 20% 20%,#ffd9ec,transparent 55%),radial-gradient(at 85% 25%,#c9e4ff,transparent 55%),radial-gradient(at 75% 85%,#cdf5e4,transparent 55%),radial-gradient(at 15% 80%,#e3d8ff,transparent 55%),#f4f3ff!important;background-size:200% 200%!important'+(mode=='move'?';animation:drift 16s ease-in-out infinite alternate':'')+'}'+R+':not(.dark) .scroll:not(.chat){background:transparent!important}@keyframes drift{0%{background-position:0 0}50%{background-position:100% 40%}100%{background-position:40% 100%}}'}
+ if(c!=was)st.textContent=was=c};
+setInterval(paint,1000);setInterval(()=>{if(!document.hidden){k++;paint()}},12000);paint();
+const small=f=>new Promise(res=>{const m=new Image,u=URL.createObjectURL(f);m.onload=()=>{const q=Math.min(1,900/Math.max(m.width,m.height)),cv=document.createElement('canvas');cv.width=m.width*q;cv.height=m.height*q;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.55))};m.onerror=()=>res('');m.src=u});
+function picker(){const box=sheet2('App background'),g=E('div','g3'),f=E('input');f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;
+ const list=()=>{g.textContent='';[['move','🌊 Moving'],['still','📌 Keep still'],['photos','🖼️ My photos']].forEach(([m,n])=>g.append(B(n,()=>{if(m=='photos')return f.click();D.bgMode=m;save();paint();list()},(D.bgMode||'move')==m?'on':'')))};
+ f.onchange=async()=>{const all=(await Promise.all([...f.files].slice(0,6).map(small))).filter(x=>x);if(!all.length)return;const old=D.bgPhotos,om=D.bgMode;D.bgPhotos=all;D.bgMode='photos';try{save();paint();list();toast(all.length+' photos chosen')}catch(e){D.bgPhotos=old;D.bgMode=om;toast('Photos are too big. Choose fewer.')}};
+ box.append(g,f,E('p','','Choose up to 6 photos and they change every 12 seconds. Choose one to keep it fixed.'));list()}
+const view=document.getElementById('view'),row=()=>{if(page!='Settings'||sub||view.querySelector('.bgrow'))return;const grid=view.querySelector('.tiles2');if(!grid)return;const b=B('🌈  App background',()=>picker(),'bgrow');b.style.cssText='display:block;width:calc(100% - 24px);margin:12px;padding:16px;border:0;border-radius:22px;background:var(--card);color:var(--tx);font-size:16px;text-align:left';grid.after(b)};
+new MutationObserver(row).observe(view,{childList:true});row()})();
+</script>
 </body></html>
