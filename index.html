@@ -1598,10 +1598,24 @@ function moodPicker(){const box=sheet2('How do you feel?'),q=E('input'),g=E('div
  q.placeholder='Search or write your own';q.maxLength=30;const list=()=>{g.textContent='';const v=q.value.trim();M.filter(m=>m.toLowerCase().includes(v.toLowerCase())).forEach(m=>g.append(B(m,()=>set(m),D.mood==m?'on':'')));if(v)g.append(B('✨ '+v,()=>set('✨ '+v),'on'))};q.oninput=list;box.append(q,g,B('Clear mood',()=>set(''),'go'));list()}
 async function realTwoStep(){if(!D.sb||!D.email)return toast('Log in first');const on=!D.two;
  try{const c=await sb('/auth/v1/recover',{email:D.email});if(!c.ok&&c.status!=429)return toast(c.j.msg||'Could not send the code');
- const box=sheet2(on?'Turn on two-step':'Turn off two-step'),i=E('input');i.inputMode='numeric';i.maxLength=6;i.placeholder='6-digit code';
+ const box=E('div','tsbox'),page=E('div','ts dyn'+(on?'':' off')),i=E('input'),cells=E('label','tscells');i.inputMode='numeric';i.maxLength=6;i.autocomplete='one-time-code';i.ariaLabel='6-digit code';
+ const show=()=>{i.value=i.value.replace(/\D/g,'');cells.querySelectorAll('b').forEach((b,k)=>{b.textContent=i.value[k]||'';b.className=k==i.value.length?'now':''})};for(let k=0;k<6;k++)cells.append(E('b'));cells.append(i);i.oninput=show;show();
+ const x=B('✕',()=>page.remove(),'tsx');page.append(x,box);document.body.append(page);
  const go=B('Confirm',async()=>{go.disabled=true;try{const v=await sb('/auth/v1/verify',{type:'recovery',email:D.email,token:i.value.trim()});if(!v.ok){toast('Wrong or expired code');return}
   D.sb.access=v.j.access_token;D.sb.refresh=v.j.refresh_token;save();const u=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:SK,'Content-Type':'application/json',Authorization:'Bearer '+D.sb.access},body:JSON.stringify({data:{two_step:on}})});if(!u.ok)throw 0;
-  D.two=on?true:'';save();box.parentNode.remove();draw();toast(on?'Two-step is on':'Two-step is off')}catch(e){toast('Failed. Check the internet.')}finally{go.disabled=false}},'go');
- box.append(E('p','','We emailed a code to '+D.email),i,go)}catch(e){toast('No connection')}}
+  D.two=on?true:'';save();draw();x.remove();box.textContent='';box.append(E('div','tsicon pop',on?'✓':'🔓'),E('h2','',on?'You’re protected':'Two-step is off'),E('p','',on?'From now on, signing in needs a code from your email.':'Signing in now needs only your password. You can turn it on again any time.'),B('Done',()=>page.remove(),'tsgo'));navigator.vibrate&&navigator.vibrate(60)}catch(e){toast('Failed. Check the internet.')}finally{go.disabled=false}},'tsgo');
+ box.append(E('div','tsicon',on?'🛡️':'🔐'),E('h2','',on?'Turn on two-step':'Turn off two-step'),E('p','','We emailed a 6-digit code to '+D.email),cells,go)}catch(e){toast('No connection')}}
 </script>
+<style>
+.line>i{background:linear-gradient(135deg,#3D7BFF,#7C4DF0)!important;color:#fff!important}.line>i svg{stroke:#fff!important}
+.ts{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;background:radial-gradient(circle at 20% 15%,#7C4DF0aa,transparent 55%),radial-gradient(circle at 85% 80%,#12b8a6aa,transparent 55%),#0a0e2a}
+.ts.off{background:radial-gradient(circle at 20% 15%,#d9468faa,transparent 55%),radial-gradient(circle at 85% 80%,#ff8a5c99,transparent 55%),#1a0c24}
+.tsbox{width:100%;max-width:380px;text-align:center}.tsbox h2{margin:18px 0 8px;font-size:26px}.tsbox p{opacity:.8;margin-bottom:22px;overflow-wrap:anywhere}
+.tsicon{width:112px;height:112px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:52px;background:#ffffff1f;box-shadow:0 0 0 14px #ffffff10,0 0 0 30px #ffffff08,0 0 60px #7C4DF0}
+.tsicon.pop{background:linear-gradient(135deg,#2fd07a,#12b8a6);animation:pop .6s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(.2);opacity:0}}
+.tscells{position:relative;display:flex;gap:8px;justify-content:center;margin-bottom:22px}.tscells b{flex:1;max-width:48px;height:58px;border-radius:14px;background:#ffffff1a;border:2px solid #ffffff22;display:grid;place-items:center;font-size:26px}.tscells b.now{border-color:#fff}
+.tscells input{position:absolute;inset:0;width:100%;opacity:0}
+.ts .tsgo{width:100%;padding:16px;border-radius:18px;background:#fff;color:#141a3c;font-size:17px;font-weight:700}
+.ts .tsx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#fff}
+</style>
 </body></html>
