@@ -1155,7 +1155,7 @@ let rt;const resendWait=()=>{clearInterval(rt);let n=60;const t=()=>{$('rs').dis
 const resetLogin=()=>{['em','vc','nm','pw'].forEach(i=>$(i).value='');rec2=null;step(1)};
 $('bk').onclick=()=>{const was=at;passStep();step(was==3?1:3)};
 $('n1').onclick=()=>{if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail()))return ferr($('em'),'This email address is not correct');$('nm').placeholder='Your name (new accounts only)';passStep();step(3)};
-const sendCode=(f,em)=>f=='recovery'?sb('/auth/v1/recover',{email:em}):sb('/auth/v1/resend',{type:'signup',email:em});
+const sendCode=(f,em)=>f=='email'?sb('/auth/v1/otp',{email:em,create_user:false}):f=='recovery'?sb('/auth/v1/recover',{email:em}):sb('/auth/v1/resend',{type:'signup',email:em});
 const offline=()=>fail('No connection. Check the internet.');
 $('rs').onclick=async()=>{$('rs').disabled=true;fail('');try{const r=await sendCode(flow,pend);if(!r.ok){$('rs').disabled=false;return fail(r.j.msg||'Could not send the code. Try again.')}resendWait();toast('New code sent')}catch(e){$('rs').disabled=false;offline()}};
 $('fp').onclick=async()=>{const em=mail(),b=$('fp');b.disabled=true;fail('');try{const r=await sendCode('recovery',em);if(!r.ok)return fail(r.j.msg||'Could not send the code. Try again.');codeStep('recovery',em)}catch(e){offline()}finally{b.disabled=false}};
