@@ -1373,9 +1373,17 @@ const upload=async(path,f,up)=>{const k=await token();await new Promise((ok,no)=
 function ring(url,state){const paint=()=>{const el=[...$('view').querySelectorAll('img,video')].find(e=>e.src.startsWith(url));if(!el)return;const box=el.parentNode;if(getComputedStyle(box).position=='static')box.style.position='relative';let r=box.querySelector('.upring');
  if(!r){r=document.createElement('span');r.className='upring';r.style.cssText='position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;z-index:5;pointer-events:none;-webkit-mask:radial-gradient(circle,#0000 19px,#000 20px);mask:radial-gradient(circle,#0000 19px,#000 20px)';box.append(r);r.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:1400,iterations:Infinity})}
  r.style.background='conic-gradient(#1689F8 '+Math.max(6,state.p*100)+'%,#0006 0)'};const t=setInterval(paint,150);return()=>{clearInterval(t);$('view').querySelectorAll('.upring').forEach(r=>r.remove())}}
-function viewer(src){const o=document.createElement('div'),v=document.createElement('video'),b=document.createElement('button');o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:50;background:#000;padding:0;display:block';
- v.src=src;v.controls=v.autoplay=v.playsInline=true;v.style.cssText='width:100%;height:100%;object-fit:contain';b.textContent='←';b.ariaLabel='Back';b.style.cssText='position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:50%;background:#0008;color:#fff;font-size:24px;z-index:2';
- b.onclick=e=>{e.stopPropagation();v.pause();o.remove()};o.onclick=e=>e.stopPropagation();o.append(v,b);document.body.append(o);v.play().catch(()=>{})}
+function viewer(src){const E_=t=>document.createElement(t),o=E_('div'),v=E_('video'),bar=E_('div'),seek=E_('input'),time=E_('span');o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:50;background:#000;padding:0;display:block';
+ const icon=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+ const btn=(d,label,fn)=>{const b=E_('button');b.type='button';b.ariaLabel=label;b.innerHTML=icon(d);b.style.cssText='width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffff26;color:#fff;border:0;padding:0';b.onclick=e=>{e.stopPropagation();fn()};return b};
+ const PL='M7 4.5v15L19.5 12z',PA='M8 5v14M16 5v14',mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),toggle=()=>v.paused?v.play().catch(()=>{}):v.pause();
+ v.src=src;v.autoplay=v.playsInline=true;v.style.cssText='width:100%;height:100%;object-fit:contain';v.onclick=toggle;
+ const back=btn('M19 12H5M11 6l-6 6 6 6','Back',()=>{v.pause();o.remove()});back.style.position='absolute';back.style.left='10px';back.style.top='calc(env(safe-area-inset-top,0px) + 10px)';
+ const play=btn(PL,'Play or pause',toggle);v.onplay=()=>play.innerHTML=icon(PA);v.onpause=()=>play.innerHTML=icon(PL);
+ seek.type='range';seek.min=0;seek.max=1000;seek.value=0;seek.ariaLabel='Position';seek.style.cssText='flex:1;min-width:0;accent-color:#1689F8';seek.oninput=()=>{if(isFinite(v.duration))v.currentTime=seek.value/1000*v.duration};
+ time.style.cssText='color:#fff;font-size:13px';v.ontimeupdate=()=>{if(!isFinite(v.duration))return;seek.value=v.currentTime/v.duration*1000;time.textContent=mm(v.currentTime)+' / '+mm(v.duration)};
+ bar.style.cssText='position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(#0000,#000c)';
+ bar.append(play,seek,time);o.onclick=e=>e.stopPropagation();o.append(v,back,bar);document.body.append(o);v.play().catch(()=>{})}
 document.addEventListener('click',e=>{const box=e.target.closest&&e.target.closest('#view .vbox:not(.round)');if(!box||sel)return;const v=box.querySelector('video');if(!v||!v.src)return;e.stopPropagation();e.preventDefault();viewer(v.src.split('#')[0])},true);
 async function sendMedia(c,o){if(!/^(image|video)$/.test(o.kind)||!o.blob)return toast('Only text, photos and videos can be sent to real people');
  const f=await shrink(o.blob);if(f.size>MAX)return toast('Too big. Photos and videos must be 15 MB or less.');
@@ -1399,10 +1407,22 @@ async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=
   media();if(!ws)listen()}catch(e){}finally{busy=false;if(again){again=false;sync()}}}
 function listen(){try{ws=new WebSocket(SB.replace('https','wss')+'/realtime/v1/websocket?apikey='+SK+'&vsn=1.0.0')}catch(e){return}
  let ref=1;const s=ws,put=(topic,event,payload)=>s.readyState==1&&s.send(JSON.stringify({topic,event,payload,ref:String(ref++)}));
- s.onopen=()=>{put('realtime:msgs','phx_join',{access_token:D.sb.access,config:{postgres_changes:[{event:'INSERT',schema:'public',table:'messages'}]}});beat=setInterval(()=>{put('phoenix','heartbeat',{});put('realtime:msgs','access_token',{access_token:D.sb?.access})},25000)};
- s.onmessage=e=>{if(JSON.parse(e.data).event=='postgres_changes')sync()};
+ s.onopen=()=>{put('realtime:typing:'+D.sb.id,'phx_join',{access_token:D.sb.access,config:{broadcast:{self:false}}});put('realtime:msgs','phx_join',{access_token:D.sb.access,config:{postgres_changes:[{event:'INSERT',schema:'public',table:'messages'}]}});beat=setInterval(()=>{put('phoenix','heartbeat',{});put('realtime:msgs','access_token',{access_token:D.sb?.access})},25000)};
+ s.onmessage=e=>{const d=JSON.parse(e.data);if(d.event=='postgres_changes')sync();else if(d.event=='broadcast'&&d.payload.event=='typing'){const f=d.payload.payload.from;typing[f]=Date.now()+4000;showTyping();setTimeout(showTyping,4100)}};
  s.onclose=()=>{clearInterval(beat);if(ws==s)ws=null}}
 const ping=()=>{if(me()&&!document.hidden)api('profiles?id=eq.'+D.sb.id,{method:'PATCH',body:JSON.stringify({last_seen:new Date().toISOString()})}).catch(()=>{})};
+const typing={};let typed=0;
+function showTyping(){const el=$('title').querySelector('small');if(!el||!cur||!cur.uid)return;const t=typing[cur.uid]>Date.now()?'typing…':cur.status||'';if(el.textContent!=t)el.textContent=t}
+$('m').addEventListener('input',async()=>{if(!me()||!cur||!cur.uid||!$('m').value||Date.now()-typed<2500)return;typed=Date.now();const to=cur.uid;
+ try{const k=await token();await fetch(SB+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({messages:[{topic:'typing:'+to,event:'typing',payload:{from:D.sb.id}}]})})}catch(e){}});
+const act=$('act');
+function tidy(){showTyping();if(!cur||!cur.uid||sel||act.querySelector('.more'))return;const all=[...act.children].filter(b=>b.tagName=='BUTTON'&&!b.hidden);if(all.length<3)return;
+ const keep=all.find(b=>b.ariaLabel=='Voice call'),rest=all.filter(b=>b!=keep);rest.forEach(b=>b.style.setProperty('display','none','important'));
+ const more=document.createElement('button');more.className='hb more';more.type='button';more.ariaLabel='More';more.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5h.01M12 12h.01M12 19h.01" style="stroke-width:3.6"/></svg>';
+ more.onclick=e=>{e.stopPropagation();const o=document.createElement('div');o.className='shade dyn';o.style.cssText='background:#0004;display:block;padding:0';o.onclick=()=>o.remove();
+  const box=document.createElement('div');box.style.cssText='position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);min-width:200px;background:var(--card);color:var(--tx);border-radius:18px;padding:6px;box-shadow:0 8px 30px #0006';
+  rest.forEach(b=>{const x=document.createElement('button');x.type='button';x.textContent=b.ariaLabel||'Option';x.style.cssText='display:block;width:100%;text-align:left;padding:13px 16px;font-size:16px;background:none;border:0;color:inherit';x.onclick=ev=>{ev.stopPropagation();o.remove();b.click()};box.append(x)});o.append(box);document.body.append(o)};act.append(more)}
+new MutationObserver(tidy).observe(act,{childList:true});
 const before=send;send=o=>{const c=cur;if(!c||!c.uid)return before(o);
  if(o.kind)return sendMedia(c,o);if(!o.t)return;
  const m={t:o.t,time:now(),r:reply,wait:true};c.m.push(m);reply=null;save();draw();
