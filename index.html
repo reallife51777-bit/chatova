@@ -880,7 +880,7 @@ const PC={};function photoColor(u){if(u in PC)return PC[u];PC[u]=null;const i=ne
  PC[u]=W>8?hex((Math.atan2(Y,X)*180/Math.PI+360)%360,.55,.36):'#3d4a63';applyWp();document.dispatchEvent(new Event('wpcolor'))};i.src=u;return null}
 function wpColors(){const w=WP(),t=w.t=='Custom'?[hex(w.hue,.5,.09),hex((w.hue+30)%360,.5,.18),hex(w.hue,.6,.4),hex(w.hue,.55,.92),hex((w.hue+30)%360,.55,.86)]:WPT[w.t]||WPT.Default;
  const acc=w.bub||(w.img&&photoColor(w.img))||t[2];return D.dark?{bg:t[0],end:t[1],me:acc}:w.t=='Default'?{bg:'#b4cffa',mid:'#c4e6dd',end:'#d6c2f4',me:acc}:{bg:mix(t[3],t[2],.22),mid:t[4],end:mix(t[4],t[2],.3),me:acc}}
-function wpImage(){const w=WP(),c=wpColors();if(w.img){const a=Math.round((w.dim??25)*2.55).toString(16).padStart(2,'0');return'linear-gradient(#000000'+a+',#000000'+a+'),url("'+w.img+'")'}
+function wpImage(){const w=WP(),c=wpColors();if(w.img){const a=Math.round((w.dim??10)*2.55).toString(16).padStart(2,'0');return'linear-gradient(#000000'+a+',#000000'+a+'),url("'+w.img+'")'}
  const p=pattern(w.p,!D.dark,w.s),g='linear-gradient(160deg,'+c.bg+','+(c.mid?c.mid+',':'')+c.end+')';return p?p+','+g:g}
 function applyWp(){const m=document.querySelector('main'),v=$('view'),w=WP(),plain=w.t=='Default'&&!w.bub&&!w.img;m.classList.toggle('chatting',!!cur);m.removeAttribute('style');v.removeAttribute('style');document.documentElement.dataset.wp=plain?'Default':'Theme';if(!cur)return;
  const c=wpColors();{const base=w.img?mix(c.me,'#0b0d14',.55):c.end,mine=w.bub||(D.dark?mix(base,'#ffffff',.17):mix(c.me,'#ffffff',.83));
@@ -892,8 +892,8 @@ function applyWp(){const m=document.querySelector('main'),v=$('view'),w=WP(),pla
 function enhance(cv){const x=cv.getContext('2d'),W=cv.width,H=cv.height,im=x.getImageData(0,0,W,H),d=im.data,hi=new Array(256).fill(0),L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
  for(let i=0;i<d.length;i+=4)hi[L(i)|0]++;
  const cut=t=>{let n=0,v=0;while(v<255&&(n+=hi[v])<t*W*H)v++;return v},lo=Math.min(cut(.01),60),top=Math.max(cut(.99),190),k=255/(top-lo),o=new Uint8ClampedArray(d.length);
- for(let i=0;i<d.length;i+=4){const g=(L(i)-lo)*k;for(let c=0;c<3;c++)o[i+c]=g+((d[i+c]-lo)*k-g)*1.15;o[i+3]=255}
- const r=W*4;for(let i=0;i<d.length;i++){const e=i%4==3||i<r||i>=d.length-r||i%r<4||i%r>=r-4;d[i]=e?o[i]:o[i]+.35*(4*o[i]-o[i-4]-o[i+4]-o[i-r]-o[i+r])/2}
+ for(let i=0;i<d.length;i+=4){for(let c=0;c<3;c++)o[i+c]=d[i+c];o[i+3]=255}
+ const r=W*4;for(let i=0;i<d.length;i++){const e=i%4==3||i<r||i>=d.length-r||i%r<4||i%r>=r-4;d[i]=e?o[i]:o[i]+.2*(4*o[i]-o[i-4]-o[i+4]-o[i-r]-o[i+r])/2}
  x.putImageData(im,0,0)}
 function wallEditor(c){c=c&&c.n?c:null;if(c){c.wp=c.wp||{...D.wp};wpFor=c}const o=E('div','pg'),h=E('div','phead'),body=E('div','pbody'),back=B('',()=>{wpFor=null;o.remove();draw()},'back');back.ariaLabel='Back';back.innerHTML=svg('M19 12H5M11 6l-6 6 6 6');h.append(back,E('b','',c?'Background · '+c.n:'Chat background'));o.append(h,body);
  const w=c?c.wp:D.wp,prev=E('div','wpv'),a=E('span','','Hello! 👋'),b=E('span','','This is how your chat looks');prev.append(a,b);
@@ -902,12 +902,12 @@ function wallEditor(c){c=c&&c.n?c:null;if(c){c.wp=c.wp||{...D.wp};wpFor=c}const 
  const chips=(list,sel,fn)=>{const r=E('div','wpc');list.forEach(n=>r.append(B(n,()=>{fn(n);again()},n==sel?'on':'')));return r};
  const range=(val,max,fn,c)=>{const i=E('input','wpr '+(c||''));i.type='range';i.min=0;i.max=max;i.value=val;i.oninput=()=>{fn(+i.value);live()};return i};
  const render=()=>{body.textContent='';const g=E('div','wpt');
-  Object.keys(WPT).forEach(n=>{const t=WPT[n],x=B('',()=>{w.t=n;w.img='';w.bub='';again()},!w.img&&w.t==n?'on':''),i=E('i'),u=E('u');i.style.background='linear-gradient(160deg,'+t[D.dark?0:3]+','+t[D.dark?1:4]+')';u.style.background=t[2];i.append(u);x.append(i,E('span','',n));g.append(x)});
+  Object.keys(WPT).forEach(n=>{const t=WPT[n],x=B('',()=>{if(!c)D.chats.forEach(y=>delete y.wp);w.t=n;w.img='';w.bub='';again()},!w.img&&w.t==n?'on':''),i=E('i'),u=E('u');i.style.background='linear-gradient(160deg,'+t[D.dark?0:3]+','+t[D.dark?1:4]+')';u.style.background=t[2];i.append(u);x.append(i,E('span','',n));g.append(x)});
   const bubs=E('div','wpc');['','#0b45e6','#0f7a62','#6a45d9','#b0356a','#c2503a','#9a6a08','#0e7c86','#3d4a63','#111111'].forEach(c=>{const x=B(c?'':'Auto',()=>{w.bub=c;again()},(c?'dot2 ':'')+((w.bub||'')==c?'on':''));if(c)x.style.background=c;x.ariaLabel=c||'Automatic';bubs.append(x)});
   const photo=E('div','wpc');if(w.img)photo.append(B('Remove photo',()=>{w.img='';again()}));
-  const modes=chips(['Light','Dark'],D.dark?'Dark':'Light',n=>{D.dark=n=='Dark';document.documentElement.classList.toggle('dark',D.dark)}),gt=B('',()=>{if(o.querySelector('.gp'))return;tray(o,{key:'gallery',accept:'image/*',only:'image',onClose:()=>o.querySelector('.gp').remove(),onUse:f=>{const m=new Image;m.onload=()=>{const k=Math.min(1,1080/Math.max(m.width,m.height)),cv=E('canvas');cv.width=m.width*k;cv.height=m.height*k;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);enhance(cv);w.img=cv.toDataURL('image/jpeg',.8);again();if(c&&c.n!='Saved Messages'&&!c.group&&!c.channel)sure('Also set it for '+c.n+'? (demo: needs a server)',()=>toast('Saved. Your friend will see it once the server is connected'),'Yes')};m.src=URL.createObjectURL(f)}})},'gtile');gt.innerHTML=svg(I.gal)+'<small>Gallery</small>';modes.append(gt);
+  const modes=chips(['Light','Dark'],D.dark?'Dark':'Light',n=>{D.dark=n=='Dark';document.documentElement.classList.toggle('dark',D.dark)}),gt=B('',()=>{if(o.querySelector('.gp'))return;tray(o,{key:'gallery',accept:'image/*',only:'image',onClose:()=>o.querySelector('.gp').remove(),onUse:f=>{const m=new Image;m.onload=()=>{const k=Math.min(1,1440/Math.max(m.width,m.height)),cv=E('canvas');cv.width=m.width*k;cv.height=m.height*k;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);enhance(cv);if(!c)D.chats.forEach(x=>delete x.wp);w.img=cv.toDataURL('image/jpeg',.85);again();if(c&&c.n!='Saved Messages'&&!c.group&&!c.channel)sure('Also set it for '+c.n+'? (demo: needs a server)',()=>toast('Saved. Your friend will see it once the server is connected'),'Yes')};m.src=URL.createObjectURL(f)}})},'gtile');gt.innerHTML=svg(I.gal)+'<small>Gallery</small>';modes.append(gt);
   body.append(prev,head('Mode'),modes,head('Color themes'),g,head('Make your own color'),range(w.hue||200,359,v=>{w.hue=v;w.t='Custom';w.img='';w.bub=''},'hue'),head('My message color'),bubs,head('Pattern'),chips(WPP,w.p,n=>{w.p=n;w.img=''}),head('Pattern strength'),range(w.s,40,v=>w.s=v),photo);
-  if(w.img)body.append(head('Darken photo'),range(w.dim??25,70,v=>w.dim=v));
+  if(w.img)body.append(head('Darken photo'),range(w.dim??10,70,v=>w.dim=v));
   body.append(head(''),B(c?'Use the app background':'Reset to default',()=>{if(c){delete c.wp;wpFor=null;o.remove();save();draw();return}Object.assign(w,{t:'Default',p:'Doodles',s:14,dim:25,img:'',bub:''});again()},'me-out'));live()};
  const onColor=()=>{if(o.isConnected)live();else document.removeEventListener('wpcolor',onColor)};document.addEventListener('wpcolor',onColor);
  document.body.append(o);render()}
@@ -1757,4 +1757,5 @@ if(D.in&&!cur)draw();tidy()})();
 :root:root:root:root:root:root main.chatting.photo .xsmart button{background:#070a1473!important;color:#fff!important;border:1px solid #ffffff2e!important;}
 :root:root:root:root:root:root main.chatting.photo #send{background:var(--bm)!important;color:#fff!important}
 </style>
+<script>if(!D.bgReset){D.bgReset=1;D.chats.forEach(c=>delete c.wp);D.wp={t:'Default',p:'Doodles',s:14,dim:10};D.bgPhotos=[];D.bgMode='move';try{save()}catch(e){}applyWp()}</script>
 </body></html>
