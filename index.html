@@ -888,7 +888,7 @@ function applyWp(){const m=document.querySelector('main'),v=$('view'),w=WP(),pla
   for(const[k,x]of Object.entries({'--bg':c.bg,'--card':card,'--me':c.me,'--pr':D.dark?mix(c.me,'#ffffff',.3):c.me,'--tx':D.dark?'#f2f4fa':'#1d2238','--mut':D.dark?'#a7b0c6':'#55607a'}))m.style.setProperty(k,x);
   m.style.color=D.dark?'#f2f4fa':'#1d2238';m.style.setProperty('background',c.bg,'important')}
  m.classList.toggle('photo',!!w.img);if(w.img){const me=w.bub||c.me;for(const[k,x]of[['--bm',me+'e0'],['--bt',mix(me,'#05070f',.68)+'99'],['--bx','#ffffff'],['--bi','#ffffff']])m.style.setProperty(k,x)}
- if(w.img||w.p!='None'||w.t!='Default'){for(const[k,x]of[['image',wpImage()],['size',w.img?'cover':'auto'],['position','center'],['repeat',w.img?'no-repeat':'repeat']])m.style.setProperty('background-'+k,x,'important');if(w.app){m.style.setProperty('background-size',bgSize(),'important');m.style.setProperty('background-position',BGPOS,'important')}}}
+ if(w.img||w.p!='None'||w.t!='Default'){for(const[k,x]of[['image',wpImage()],['size',w.img?'cover':'auto'],['position','center'],['repeat',w.img?'no-repeat':'repeat']])m.style.setProperty('background-'+k,x,'important');if(w.app){m.style.setProperty('background-size','100% 100%, '+bgSize(),'important');m.style.setProperty('background-position','0 0, '+BGPOS,'important')}}}
 function enhance(cv){const x=cv.getContext('2d'),W=cv.width,H=cv.height,im=x.getImageData(0,0,W,H),d=im.data,hi=new Array(256).fill(0),L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
  for(let i=0;i<d.length;i+=4)hi[L(i)|0]++;
  const cut=t=>{let n=0,v=0;while(v<255&&(n+=hi[v])<t*W*H)v++;return v},lo=Math.min(cut(.01),60),top=Math.max(cut(.99),190),k=255/(top-lo),o=new Uint8ClampedArray(d.length);
@@ -1579,7 +1579,7 @@ function listen(){try{ws=new WebSocket(SB.replace('https','wss')+'/realtime/v1/w
  s.onclose=()=>{clearInterval(beat);if(ws==s)ws=null}}
 const ping=()=>{if(me()&&!document.hidden)api('profiles?id=eq.'+D.sb.id,{method:'PATCH',body:JSON.stringify({last_seen:new Date().toISOString()})}).catch(()=>{})};
 const typing={};let typed=0;
-function showTyping(){const el=$('title').querySelector('small');if(!el||!cur||!cur.uid)return;const t=typing[cur.uid]>Date.now()?'typing…':cur.status||'';if(el.textContent!=t)el.textContent=t}
+function showTyping(){const el=$('title').querySelector('small');if(!el||!cur||!cur.uid)return;const t=typing[cur.uid]>Date.now()?'typing…':cur.status||'';if(el.textContent!=t)el.textContent=t;const on=t=='typing…';el.classList.toggle('typing',on)}
 $('m').addEventListener('input',async()=>{if(!me()||!cur||!cur.uid||!$('m').value||Date.now()-typed<2500)return;typed=Date.now();const to=cur.uid;
  try{const k=await token();await fetch(SB+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({messages:[{topic:'typing:'+to,event:'typing',payload:{from:D.sb.id}}]})})}catch(e){}});
 const act=$('act');
@@ -1806,5 +1806,14 @@ if(D.in&&!cur)draw();tidy()})();
 <style>
 :root:root:root:root:root:root:root .nice{background:#10142a!important;color:#fff!important;max-height:86vh;overflow-y:auto}
 :root:root:root:root:root:root:root .nice :is(b,small,span){color:#fff}
+</style>
+<style>
+:root:root:root:root:root:root:root:root main.chatting.photo #title small{color:#e6e9f5!important;opacity:1}
+:root:root:root:root:root:root:root:root main.chatting #title small.typing, :root:root:root:root:root:root:root:root main.chatting.photo #title small.typing{color:#ff3b4e!important;font-weight:800;font-size:14px;opacity:1;text-shadow:0 1px 3px #000}
+:root:root:root:root:root:root:root:root #view :is(.vwrap,.vbox.round){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+:root:root:root:root:root:root:root:root #view .vbox.round video{background:transparent!important}
+:root:root:root:root:root:root:root:root main.photo #view :is(.vf,.vbox.round .at){background:#070a14a6!important;color:#fff!important}
+:root:root:root:root:root:root:root:root main.photo #view .callmsg .ci{background:#ffffff26!important;color:#4ee08f!important}
+body:has(.nice) #nav{display:none!important}
 </style>
 </body></html>
