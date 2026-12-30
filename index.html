@@ -702,6 +702,8 @@ body .pg .pbody.fr input,body .pg .pbody.fr select{background:#fff!important;col
 <form id="f"><button type="button" id="emo" class="round" aria-label="Emoji">☺</button><span class="field"><input id="m" placeholder="Message" autocomplete="off"><button type="button" id="att" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button></span><button type="button" id="mic" class="send" aria-label="Voice or video message"></button><button type="button" id="send" hidden class="send" aria-label="Send">➤</button></form>
 <input type="file" id="file" accept="image/*,video/*,*/*" hidden>
 <nav id="nav"></nav></main>
+<style>.tk{font-weight:700;margin-left:4px;letter-spacing:-3px;padding-right:3px}.tk.s0{opacity:.45}.tk.s2{color:#0a9bd6}</style>
+<script>function stamp(el,m){el.textContent=m.time;if(!m.them){const t=document.createElement('span');t.className='tk'+(m.st===0?' s0':m.st===2?' s2':'');t.textContent=m.wait?'🕓':m.st===2?'✓✓':'✓';el.append(t)}return el}</script>
 <script>window.EMOIMG={};window.EMOHQ={};window.EMOANIM={}</script>
 <script src="emoji.js"></script>
 <script>
@@ -727,7 +729,7 @@ function forward(ms){const o=E('div','pg'),h=E('div','phead'),back=B('',()=>o.re
 function clip(m){const b=E('div','vbox'+(m.t=='Video message'?' round':'')),v=E('video'),pl=E('span','pl'),len=E('small','len',m.d?mmss(m.d):'▶');v.playsInline=true;v.preload='auto';if(m.url)v.src=m.url+'#t=0.1';
  const go=()=>{if(!m.url)return toast('This old recording was not saved');if(player&&player!=v)player.pause();player=v;v.play().catch(()=>toast('Could not play'))};
  b.onclick=e=>{e.stopPropagation();v.paused?go():v.pause()};pl.innerHTML=PLAY;v.onplay=()=>{pl.hidden=true;b.classList.add('playing')};v.onpause=()=>{pl.hidden=false;b.classList.remove('playing');if(v.ended)v.currentTime=0.1};
- const w=E('div','vwrap'),f=E('div','vf');b.append(v,pl,len);f.append(E('span','at',m.time+' ✓'));w.append(b,f);w.onclick=e=>e.stopPropagation();return w}
+ const w=E('div','vwrap'),f=E('div','vf');b.append(v,pl,len);f.append(stamp(E('span','at'),m));w.append(b,f);w.onclick=e=>e.stopPropagation();return w}
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 function voice(m){const b=E('div','msg me voice'),row=E('div','vrow'),wave=E('div','wave'),dur=E('span','',mmss(0)),foot=E('div','vfoot');let a=null,muted=false;
  const bars=Array.from({length:30},(_,i)=>{const x=E('i');x.style.height=(m.w?m.w[i]:20)+'%';wave.append(x);return x});
@@ -740,7 +742,7 @@ function voice(m){const b=E('div','msg me voice'),row=E('div','vrow'),wave=E('di
  const SP='M4 9v6h4l5 4V5L8 9z',on=SP+'M16 9a4 4 0 0 1 0 6';
  const sp=ic(on,'Sound',()=>{muted=!muted;if(a)a.muted=muted;sp.innerHTML=svg(muted?SP+'M16 9l5 6M21 9l-5 6':on)});
  const mid=E('div','vmid'),all=E('span','',' / '+mmss(m.d||0));mid.append(wave,dur,all);row.append(play,mid,sp);
- foot.append(E('span','',m.time+' ✓'));b.append(row,foot);b.onclick=e=>e.stopPropagation();
+ foot.append(stamp(E('span',''),m));b.append(row,foot);b.onclick=e=>e.stopPropagation();
  if(m.kind=='music'){if(!m.w)bars.forEach((x,i)=>x.style.height=25+(i*37%61)+'%');
   if(!m.d&&m.url){const t=new Audio();t.preload='metadata';t.onloadedmetadata=()=>{if(isFinite(t.duration)){m.d=t.duration;all.textContent=' / '+mmss(m.d);save()}};t.src=m.url}}
  else if(!m.w&&m.url)(async()=>{try{const c=new AudioContext(),buf=await c.decodeAudioData(await(await fetch(m.url)).arrayBuffer()),d=buf.getChannelData(0),n=Math.floor(d.length/30);c.close();
@@ -821,7 +823,7 @@ function draw(){
   cur.m.forEach(m=>{if(m.kind=='music'){if(m.r)v.append(E('div','day','↪ '+m.r));const a=voice(m);a._m=m;a.prepend(E('div','mname','🎵 '+m.t));if(m.c)a.insertBefore(E('div','cap',m.c),a.lastChild);v.append(a);return}if(m.kind=='audio'){if(m.r)v.append(E('div','day','↪ '+m.r));const a=voice(m);a._m=m;if(m.c)a.insertBefore(E('div','cap',m.c),a.lastChild);v.append(a);return}if(m.kind=='video'){if(m.r)v.append(E('div','day','↪ '+m.r));const a=clip(m);a._m=m;if(m.c)a.insertBefore(E('div','cap',m.c),a.lastChild);v.append(a);return}const b=E('div',m.them?'msg':'msg me');if(m.r)b.append(E('small','','↪ '+m.r));
    const at=!m.url&&/^📍 (https:\/\/maps\.google\.com\/\?q=(-?[\d.]+),(-?[\d.]+))$/.exec(m.t||'');
    if(m.url){const x=E({image:'img',video:'video',audio:'audio',music:'audio'}[m.kind]||'a');if(m.kind=='file'){x.textContent='📄 '+m.t;x.download=m.t}x.src=x.href=m.url;if(m.kind=='video'){x.className='vm';x.playsInline=true;x.onclick=e=>{e.stopPropagation();x.paused?x.play():x.pause()};x.onloadeddata=()=>{if(x.currentTime==0)x.currentTime=0.01}}else x.controls=true;if(m.kind=='music')b.append(E('div','','🎵 '+m.t));b.append(x)}else if(m.list){b.classList.add('note');b.append(E('b','',m.t));m.list.forEach(i=>{const l=E('label','todo'),c=E('input');c.type='checkbox';c.checked=i.d;c.onchange=()=>{i.d=c.checked;save()};l.append(c,E('span','',i.x));b.append(l)})}else if(m.body!=null){b.classList.add('note');b.append(E('b','',m.t),E('div','body',m.body))}else if(at){b.classList.add('loclink');const a=E('a','','📍 Location');a.href=at[1];a.target='_blank';a.rel='noopener';a.onclick=e=>e.stopPropagation();b.append(a,E('small','',at[2].slice(0,8)+', '+at[3].slice(0,8)))}else{const x=rich(m.t);b.append(x);if(x.className=='solo')b.classList.add('solob')}
-   b.append(E('small','',m.time+' ✓'));b._m=m;if(m.c)b.insertBefore(E('div','cap',m.c),b.lastChild);v.append(b)});
+   b.append(stamp(E('small',''),m));b._m=m;if(m.c)b.insertBefore(E('div','cap',m.c),b.lastChild);v.append(b)});
   v.scrollTop=v.scrollHeight;sync();
   selUI();
  }else if(page=='Chats'){
@@ -1570,6 +1572,9 @@ async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=
   D.got=D.got||{};const handled=new Set(rows.filter(r=>r.sender==id&&r.body.startsWith(CALL)).map(r=>r.body.split('|')[2]));
   rows.forEach(r=>{if(D.got[r.id])return;const mine=r.sender==id,c=D.chats.find(c=>c.uid==(mine?r.recipient:r.sender));if(!c)return;D.got[r.id]=1;if(r.body.startsWith(CALL)){save();if(!mine)incoming(r,c,handled).catch(e=>console.warn(e));return}changed=true;
    const p=r.body.startsWith(MARK)?r.body.slice(MARK.length).split('|'):null;c.m.push({t:p?(p[0]=='audio'?'Voice message':p[3]=='1'?'Video message':p[0]=='video'?'Video':'Photo'):r.body,...(p?{kind:p[0]=='image'?'image':p[0],mp:p[1],d:+p[2]||0,front:p[4]=='1'}:{}),sid:r.id,them:!mine,time:new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})});
+  try{if(cur&&cur.uid&&page=='Chats'&&!document.hidden)await api('rpc/mark_read',{method:'POST',body:JSON.stringify({peer:cur.uid})});await api('rpc/mark_delivered',{method:'POST',body:'{}'});
+   const sent=await api('messages?select=id,delivered_at,read_at&sender=eq.'+id+'&order=id.desc&limit=300'),by=new Map(sent.map(r=>[r.id,r.read_at?2:r.delivered_at?1:0]));
+   D.chats.forEach(c=>c.m.forEach(m=>{if(!m.them&&by.has(m.sid)&&m.st!==by.get(m.sid)){m.st=by.get(m.sid);changed=true}}))}catch(e){}
   if(changed){save();const y=$('view').scrollTop,low=$('view').scrollHeight-y-$('view').clientHeight<80;if(D.in&&(page=='Chats')){draw();if(cur)$('view').scrollTop=low?$('view').scrollHeight:y}}
   media();if(!ws)listen()}catch(e){}finally{busy=false;if(again){again=false;sync()}}}
 function listen(){try{ws=new WebSocket(SB.replace('https','wss')+'/realtime/v1/websocket?apikey='+SK+'&vsn=1.0.0')}catch(e){return}
