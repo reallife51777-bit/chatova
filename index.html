@@ -1364,6 +1364,17 @@ const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').repla
 let renewing;const token=()=>{if(exp(D.sb.access)-Date.now()>60000)return Promise.resolve(D.sb.access);
  return renewing||(renewing=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:D.sb.refresh}).then(r=>{if(!r.ok){if(r.status==400){D.in=false;D.sb=null;save();draw();toast('Please log in again')}throw 0}D.sb.access=r.j.access_token;D.sb.refresh=r.j.refresh_token;save();return D.sb.access}).finally(()=>renewing=null))};
 const api=async(path,opt={})=>{const k=await token(),r=await fetch(SB+'/rest/v1/'+path,{...opt,headers:{apikey:SK,Authorization:'Bearer '+k,'Content-Type':'application/json',...opt.headers}});if(!r.ok)throw r.status;return opt.method?null:r.json()};
+const MAX=15*1048576,MARK='\u0001media|',got={},tried={};
+const file=async(path,opt={})=>{const k=await token(),r=await fetch(SB+'/storage/v1/object/'+path,{...opt,headers:{apikey:SK,Authorization:'Bearer '+k,...opt.headers}});if(!r.ok)throw r.status;return r};
+const shrink=f=>new Promise(res=>{if(!f.type.startsWith('image')||f.type=='image/gif')return res(f);const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<f.size?b:f),'image/jpeg',.85)};i.onerror=()=>res(f);i.src=u});
+async function media(){for(const m of D.chats.flatMap(c=>c.m)){if(!m.mp||got[m.mp]&&m.url==got[m.mp]||tried[m.mp]>Date.now())continue;
+ try{got[m.mp]=got[m.mp]||URL.createObjectURL(await(await file('authenticated/media/'+m.mp)).blob());m.url=got[m.mp];if(D.in&&page=='Chats'&&cur&&cur.m.includes(m))draw()}catch(e){tried[m.mp]=Date.now()+30000}}}
+async function sendMedia(c,o){if(!/^(image|video)$/.test(o.kind)||!o.blob)return toast('Only text, photos and videos can be sent to real people');
+ const f=await shrink(o.blob);if(f.size>MAX)return toast('Too big. Photos and videos must be 15 MB or less.');
+ const me_=D.sb.id,ext=(f.type.split('/')[1]||'bin').replace(/[^a-z0-9]/gi,''),path=me_+'/'+c.uid+'/'+crypto.randomUUID()+'.'+ext,m={t:o.kind=='image'?'Photo':'Video',kind:o.kind,url:URL.createObjectURL(f),time:now(),wait:true};
+ c.m.push(m);reply=null;draw();toast('Sending… (limit 15 MB)');
+ try{await file('media/'+path,{method:'POST',body:f,headers:{'Content-Type':f.type}});await api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:MARK+o.kind+'|'+path}),headers:{Prefer:'return=minimal'}});c.m.splice(c.m.indexOf(m),1);sync()}
+ catch(e){c.m.splice(c.m.indexOf(m),1);save();draw();toast('Not sent. Check the internet.')}}
 const seen=t=>{if(!t)return'last seen a while ago';const d=Date.now()-new Date(t);if(d<75000)return'online';const x=new Date(t),today=x.toDateString()==new Date().toDateString();return'last seen '+x.toLocaleString([],today?{hour:'2-digit',minute:'2-digit'}:{dateStyle:'medium',timeStyle:'short'})};
 async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=true;return}busy=true;
  try{const id=D.sb.id;let changed=false;
@@ -1374,9 +1385,9 @@ async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=
    const s=seen(p.last_seen);if(c.status!=s){c.status=s;if(cur==c)changed=true}});
   D.got=D.got||{};
   rows.forEach(r=>{if(D.got[r.id])return;const mine=r.sender==id,c=D.chats.find(c=>c.uid==(mine?r.recipient:r.sender));if(!c)return;D.got[r.id]=1;changed=true;
-   c.m.push({t:r.body,sid:r.id,them:!mine,time:new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})});
+   const p=r.body.startsWith(MARK)?r.body.slice(MARK.length).split('|'):null;c.m.push({t:p?(p[0]=='video'?'Video':'Photo'):r.body,...(p?{kind:p[0]=='video'?'video':'image',mp:p[1]}:{}),sid:r.id,them:!mine,time:new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})});
   if(changed){save();const y=$('view').scrollTop,low=$('view').scrollHeight-y-$('view').clientHeight<80;if(D.in&&(page=='Chats')){draw();if(cur)$('view').scrollTop=low?$('view').scrollHeight:y}}
-  if(!ws)listen()}catch(e){}finally{busy=false;if(again){again=false;sync()}}}
+  media();if(!ws)listen()}catch(e){}finally{busy=false;if(again){again=false;sync()}}}
 function listen(){try{ws=new WebSocket(SB.replace('https','wss')+'/realtime/v1/websocket?apikey='+SK+'&vsn=1.0.0')}catch(e){return}
  let ref=1;const s=ws,put=(topic,event,payload)=>s.readyState==1&&s.send(JSON.stringify({topic,event,payload,ref:String(ref++)}));
  s.onopen=()=>{put('realtime:msgs','phx_join',{access_token:D.sb.access,config:{postgres_changes:[{event:'INSERT',schema:'public',table:'messages'}]}});beat=setInterval(()=>{put('phoenix','heartbeat',{});put('realtime:msgs','access_token',{access_token:D.sb?.access})},25000)};
@@ -1384,7 +1395,7 @@ function listen(){try{ws=new WebSocket(SB.replace('https','wss')+'/realtime/v1/w
  s.onclose=()=>{clearInterval(beat);if(ws==s)ws=null}}
 const ping=()=>{if(me()&&!document.hidden)api('profiles?id=eq.'+D.sb.id,{method:'PATCH',body:JSON.stringify({last_seen:new Date().toISOString()})}).catch(()=>{})};
 const before=send;send=o=>{const c=cur;if(!c||!c.uid)return before(o);
- if(o.kind||!o.t)return toast('For now only text can be sent to real people');
+ if(o.kind)return sendMedia(c,o);if(!o.t)return;
  const m={t:o.t,time:now(),r:reply,wait:true};c.m.push(m);reply=null;save();draw();
  api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:o.t}),headers:{Prefer:'return=minimal'}}).then(()=>{c.m.splice(c.m.indexOf(m),1);sync()}).catch(()=>{c.m.splice(c.m.indexOf(m),1);save();draw();$('m').value=o.t;toast('Not sent. Check the internet.')})};
 let last='';setInterval(()=>{if(document.hidden)return;const id=me()||'';if(id!=last){last=id;if(ws){ws.close();ws=null}ticks=0}if(!id)return;if(ticks%30==0)ping();if(ticks%10==0)sync();ticks++},1000);
