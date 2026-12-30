@@ -887,7 +887,14 @@ function applyWp(){const m=document.querySelector('main'),v=$('view'),w=WP(),pla
  for(const[k,x]of[['--bm',mine],['--bt',D.dark?mix(base,'#ffffff',.08):'#ffffff'],['--bx',D.dark||w.bub?'#ffffff':'#151a2b'],['--bi',D.dark?'#f2f4fa':'#151a2b']])m.style.setProperty(k,x)}if(!plain){const card=D.dark?mix(c.bg,'#ffffff',.1):mix(c.me,'#ffffff',.86);
   for(const[k,x]of Object.entries({'--bg':c.bg,'--card':card,'--me':c.me,'--pr':D.dark?mix(c.me,'#ffffff',.3):c.me,'--tx':D.dark?'#f2f4fa':'#1d2238','--mut':D.dark?'#a7b0c6':'#55607a'}))m.style.setProperty(k,x);
   m.style.color=D.dark?'#f2f4fa':'#1d2238';m.style.setProperty('background',c.bg,'important')}
+ m.classList.toggle('photo',!!w.img);if(w.img){const me=w.bub||c.me;for(const[k,x]of[['--bm',me+'e0'],['--bt',mix(me,'#05070f',.68)+'99'],['--bx','#ffffff'],['--bi','#ffffff']])m.style.setProperty(k,x)}
  if(w.img||w.p!='None'||w.t!='Default'){for(const[k,x]of[['image',wpImage()],['size',w.img?'cover':'auto'],['position','center'],['repeat',w.img?'no-repeat':'repeat']])m.style.setProperty('background-'+k,x,'important')}}
+function enhance(cv){const x=cv.getContext('2d'),W=cv.width,H=cv.height,im=x.getImageData(0,0,W,H),d=im.data,hi=new Array(256).fill(0),L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
+ for(let i=0;i<d.length;i+=4)hi[L(i)|0]++;
+ const cut=t=>{let n=0,v=0;while(v<255&&(n+=hi[v])<t*W*H)v++;return v},lo=Math.min(cut(.01),60),top=Math.max(cut(.99),190),k=255/(top-lo),o=new Uint8ClampedArray(d.length);
+ for(let i=0;i<d.length;i+=4){const g=(L(i)-lo)*k;for(let c=0;c<3;c++)o[i+c]=g+((d[i+c]-lo)*k-g)*1.15;o[i+3]=255}
+ const r=W*4;for(let i=0;i<d.length;i++){const e=i%4==3||i<r||i>=d.length-r||i%r<4||i%r>=r-4;d[i]=e?o[i]:o[i]+.35*(4*o[i]-o[i-4]-o[i+4]-o[i-r]-o[i+r])/2}
+ x.putImageData(im,0,0)}
 function wallEditor(c){c=c&&c.n?c:null;if(c){c.wp=c.wp||{...D.wp};wpFor=c}const o=E('div','pg'),h=E('div','phead'),body=E('div','pbody'),back=B('',()=>{wpFor=null;o.remove();draw()},'back');back.ariaLabel='Back';back.innerHTML=svg('M19 12H5M11 6l-6 6 6 6');h.append(back,E('b','',c?'Background · '+c.n:'Chat background'));o.append(h,body);
  const w=c?c.wp:D.wp,prev=E('div','wpv'),a=E('span','','Hello! 👋'),b=E('span','','This is how your chat looks');prev.append(a,b);
  const live=()=>{const c=wpColors();prev.style.backgroundImage=wpImage();prev.style.backgroundSize=w.img?'cover':'auto';prev.style.backgroundPosition='center';const base=w.img?mix(c.me,'#0b0d14',.55):c.end;a.style.background=D.dark?mix(base,'#ffffff',.08):'#ffffff';a.style.color=D.dark?'#fff':'#151a2b';b.style.background=w.bub||(D.dark?mix(base,'#ffffff',.17):mix(c.me,'#ffffff',.83));b.style.color=D.dark||w.bub?'#fff':'#151a2b';save()};
@@ -898,7 +905,7 @@ function wallEditor(c){c=c&&c.n?c:null;if(c){c.wp=c.wp||{...D.wp};wpFor=c}const 
   Object.keys(WPT).forEach(n=>{const t=WPT[n],x=B('',()=>{w.t=n;w.img='';w.bub='';again()},!w.img&&w.t==n?'on':''),i=E('i'),u=E('u');i.style.background='linear-gradient(160deg,'+t[D.dark?0:3]+','+t[D.dark?1:4]+')';u.style.background=t[2];i.append(u);x.append(i,E('span','',n));g.append(x)});
   const bubs=E('div','wpc');['','#0b45e6','#0f7a62','#6a45d9','#b0356a','#c2503a','#9a6a08','#0e7c86','#3d4a63','#111111'].forEach(c=>{const x=B(c?'':'Auto',()=>{w.bub=c;again()},(c?'dot2 ':'')+((w.bub||'')==c?'on':''));if(c)x.style.background=c;x.ariaLabel=c||'Automatic';bubs.append(x)});
   const photo=E('div','wpc');if(w.img)photo.append(B('Remove photo',()=>{w.img='';again()}));
-  const modes=chips(['Light','Dark'],D.dark?'Dark':'Light',n=>{D.dark=n=='Dark';document.documentElement.classList.toggle('dark',D.dark)}),gt=B('',()=>{if(o.querySelector('.gp'))return;tray(o,{key:'gallery',accept:'image/*',only:'image',onClose:()=>o.querySelector('.gp').remove(),onUse:f=>{const m=new Image;m.onload=()=>{const k=Math.min(1,1080/Math.max(m.width,m.height)),cv=E('canvas');cv.width=m.width*k;cv.height=m.height*k;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);w.img=cv.toDataURL('image/jpeg',.7);again();if(c&&c.n!='Saved Messages'&&!c.group&&!c.channel)sure('Also set it for '+c.n+'? (demo: needs a server)',()=>toast('Saved. Your friend will see it once the server is connected'),'Yes')};m.src=URL.createObjectURL(f)}})},'gtile');gt.innerHTML=svg(I.gal)+'<small>Gallery</small>';modes.append(gt);
+  const modes=chips(['Light','Dark'],D.dark?'Dark':'Light',n=>{D.dark=n=='Dark';document.documentElement.classList.toggle('dark',D.dark)}),gt=B('',()=>{if(o.querySelector('.gp'))return;tray(o,{key:'gallery',accept:'image/*',only:'image',onClose:()=>o.querySelector('.gp').remove(),onUse:f=>{const m=new Image;m.onload=()=>{const k=Math.min(1,1080/Math.max(m.width,m.height)),cv=E('canvas');cv.width=m.width*k;cv.height=m.height*k;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);enhance(cv);w.img=cv.toDataURL('image/jpeg',.8);again();if(c&&c.n!='Saved Messages'&&!c.group&&!c.channel)sure('Also set it for '+c.n+'? (demo: needs a server)',()=>toast('Saved. Your friend will see it once the server is connected'),'Yes')};m.src=URL.createObjectURL(f)}})},'gtile');gt.innerHTML=svg(I.gal)+'<small>Gallery</small>';modes.append(gt);
   body.append(prev,head('Mode'),modes,head('Color themes'),g,head('Make your own color'),range(w.hue||200,359,v=>{w.hue=v;w.t='Custom';w.img='';w.bub=''},'hue'),head('My message color'),bubs,head('Pattern'),chips(WPP,w.p,n=>{w.p=n;w.img=''}),head('Pattern strength'),range(w.s,40,v=>w.s=v),photo);
   if(w.img)body.append(head('Darken photo'),range(w.dim??25,70,v=>w.dim=v));
   body.append(head(''),B(c?'Use the app background':'Reset to default',()=>{if(c){delete c.wp;wpFor=null;o.remove();save();draw();return}Object.assign(w,{t:'Default',p:'Doodles',s:14,dim:25,img:'',bub:''});again()},'me-out'));live()};
@@ -1735,4 +1742,19 @@ new MutationObserver(tidy).observe(view,{childList:true});
 window.refreshMore=()=>{view.querySelector('.more3')?.remove();card()};
 if(D.in&&!cur)draw();tidy()})();
 </script>
+<style>
+:root:root:root:root:root:root main.chatting #view .msg:not(.x){-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid #ffffff2e;box-shadow:0 5px 16px #0003}
+:root:root:root:root:root:root main.chatting.photo #view,:root:root:root:root:root:root main.chatting.photo #f{background:transparent!important}
+:root:root:root:root:root:root main.chatting.photo header{background:#070a1466!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);color:#fff!important}
+:root:root:root:root:root:root main.chatting.photo header :is(button,b,small,span){color:#fff!important}
+:root:root:root:root:root:root main.chatting.photo :is(.field,.day,#f .round:not(#send)){background:#070a1473!important;color:#fff!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:#ffffff2e}
+:root:root:root:root:root:root main.chatting.photo .field :is(input,textarea,button){color:#fff!important}
+:root:root:root:root:root:root main.chatting.photo .field ::placeholder{color:#ffffffaa}
+</style>
+<style>
+:root:root:root:root:root:root main.chatting.photo header *{color:#fff!important}
+:root:root:root:root:root:root main.chatting.photo #mic{color:#fff!important}
+:root:root:root:root:root:root main.chatting.photo .xsmart button{background:#070a1473!important;color:#fff!important;border:1px solid #ffffff2e!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:root:root:root:root:root:root main.chatting.photo #send{background:var(--bm)!important;color:#fff!important}
+</style>
 </body></html>
