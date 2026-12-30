@@ -304,7 +304,7 @@ main>.gp{flex:none;height:32vh}.cam>.gp{background-color:#10153d}
 #sp{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#070b2a;color:#fff;transition:opacity .3s}
 #sp svg{width:150px;animation:pop .8s ease-out}#sp h1{letter-spacing:8px}#sp.out{opacity:0;pointer-events:none}
 @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
-.ld{width:140px;height:4px;border-radius:2px;background:#ffffff22;overflow:hidden}.ld i{display:block;height:100%;background:linear-gradient(90deg,#3d7bff,#d64bff);animation:ld 2.3s linear forwards}@keyframes ld{from{width:0}to{width:100%}}
+.ld{width:140px;height:4px;border-radius:2px;background:#ffffff22;overflow:hidden}.ld i{display:block;height:100%;background:linear-gradient(90deg,#3d7bff,#d64bff);animation:ld .25s linear forwards}@keyframes ld{from{width:0}to{width:100%}}
 #w{justify-content:flex-start;overflow-y:auto;gap:0}#w .auth{width:100%;max-width:340px;margin:auto;display:flex;flex-direction:column;align-items:center}
 #w .auth>svg{width:92px;flex:none}.bio{margin:8px 0 22px;opacity:.85;line-height:1.5}
 #s1,#s2,#s3{width:100%;display:flex;flex-direction:column;gap:12px}
@@ -705,7 +705,7 @@ body .pg .pbody.fr input,body .pg .pbody.fr select{background:#fff!important;col
 <style>.tk{font-weight:700;margin-left:4px;letter-spacing:-3px;padding-right:3px}.tk.s0{opacity:.45}.tk.s2{color:#0a9bd6}</style>
 <script>function stamp(el,m){el.textContent=m.time;if(!m.them){const t=document.createElement('span');t.className='tk'+(m.st===0?' s0':m.st===2?' s2':'');t.textContent=m.wait?'🕓':m.st===2?'✓✓':'✓';el.append(t)}return el}</script>
 <script>window.EMOIMG={};window.EMOHQ={};window.EMOANIM={}</script>
-<script src="emoji.js"></script>
+<script></script>
 <script>
 const $=i=>document.getElementById(i);
 let D={name:'',bio:'',in:false,dark:false,set:{},chats:[{n:'Saved Messages',m:[]}]};
@@ -1219,7 +1219,7 @@ window.nativeBack=()=>{
  if(cur||sub||page=='New'){$('back').click();return true}
  if(page!='Chats'){page='Chats';draw();return true}
  return false};
-setTimeout(()=>{$('sp').classList.add('out');setTimeout(()=>$('sp').remove(),300)},2300);
+setTimeout(()=>{$('sp').classList.add('out');setTimeout(()=>$('sp').remove(),150)},250);
 
 const ABOUT=[['One app, three ideas','CHATOVA brings together private chats, groups and channels, and a social feed where you post, like and comment.'],['Inspired by','The best of WhatsApp (simple chats and calls), Telegram (channels and Saved Messages) and Facebook (a feed with friends). CHATOVA is independent and not connected to those companies.'],['Today','This is a test version. Messages, calls, likes and comments stay on this phone and reach nobody yet.']];
 const TERMS=[["Welcome", "CHATOVA puts chats, channels, a feed and stories in one friendly place. By using it you agree to these draft terms."], ["Email codes", "We email you a 6-digit code to confirm your account or reset your password. If you do not see it, check your Spam folder. Never share a code."], ["Who can join", "You must be 14 or older. Use your own details and keep your password and codes private."], ["Your messages", "Chats belong to the people in them. Do not send spam or bulk messages, and only contact people who want to hear from you."], ["Groups and channels", "Admins set the tone and are responsible for what they allow. Anyone can leave at any time."], ["Posts and stories", "You own what you create. By sharing it you let CHATOVA show it to the audience you choose. Only post what you have the right to post."], ["Not allowed", "Threats, bullying, hate, sexual content involving minors, violence, scams, impersonation, malware and anything illegal."], ["Safety", "Block or report anyone who bothers you. Accounts that break these rules may be limited or removed."], ["Privacy", "Your phone number and email are private. In this test version your data stays on your phone. A full privacy policy will come before launch."], ["What makes CHATOVA different", "One calm design for chat, channels and social life, a background for each chat, smart folders, scheduled messages and easy storage clean-up."], ["Changes", "We will tell you when these terms change. CHATOVA is independent and not connected to WhatsApp, Telegram, Facebook or Instagram."]];
@@ -1825,4 +1825,5 @@ body:has(.nice) #nav{display:none!important}
 <style>.hav::after{display:none}.av[data-uid]{position:relative;overflow:visible}
 .av.live::after{content:'';display:block;position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#14d66b;border:2px solid #fff}</style>
 <script>setInterval(()=>document.querySelectorAll('.av[data-uid]').forEach(a=>{const c=D.chats.find(c=>c.uid==a.dataset.uid);a.classList.toggle('live',navigator.onLine&&!!c&&c.status=='online')}),2000)</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>
