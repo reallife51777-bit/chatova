@@ -846,7 +846,7 @@ function draw(){
   act(I.cam,'Set Photo',setPhoto);act('M6 3h12v18l-6-4-6 4z','Saved',()=>{const c=D.chats.find(c=>c.n=='Saved Messages');if(c){cur=c;page='Chats';draw()}else openChat({n:'Saved Messages',m:[]})});
   const card=(title,...rows)=>{const c=E('div','me-card');c.append(E('h4','',title),...rows);return c};
   const row=(d,label,value,key,type,lock)=>{const l=E('label','me-row me-in'),t=E('span'),i=E('input');i.type=type||'text';i.value=D[key]||'';i.placeholder=' ';i.maxLength=key=='bio'?120:60;
-   i.onchange=()=>{const x=i.value.trim();if(key=='name'&&!x){i.value=D.name||'';return toast('Enter your name')}D[key]=x;save();toast('Saved')};t.append(i,E('small','',label+(lock?' · Only you':'')));l.append(ico(d),t);return l};
+   i.onchange=()=>{const x=i.value.trim();if(key=='name'&&!x){i.value=D.name||'';return toast('Enter your name')}D[key]=x;save();toast('Saved')};t.append(i,E('small','',label+(lock?' · Only you':'')));l.append(ico(d),t);if(key=='user'&&window.userRow)window.userRow(t,i);return l};
   const moods=B('',()=>moodPicker(),'moodnow');moods.append(E('i','',D.mood?D.mood.split(' ')[0]:'🙂'),E('b','',D.mood?D.mood.split(' ').slice(1).join(' '):'How do you feel?'),E('em','','Change'));
   const st=E('div','me-ring'+(D.story?' has':'')),sa=E('span','av',D.story?(D.name||'?')[0]:'＋');pic(sa,D.story&&D.story.img);st.append(sa);
   const story=B('',()=>D.story?view():compose(),'me-row'),stt=E('span');stt.append(E('b','','My status'),E('small','',D.story?'Tap to view':'Tap to add a story'));story.append(st,stt);
@@ -1345,7 +1345,7 @@ const sw=on=>E('span','xsw'+(on?' on':''));
 const tile=(a,b,e)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient><rect width="300" height="300" fill="url(#g)"/><text x="150" y="182" font-size="90" text-anchor="middle">'+e+'</text></svg>');
 function discover(tab='People'){document.querySelectorAll('.disc').forEach(x=>x.remove());const body=page_('Discover');body.parentElement.classList.add('disc');D.follow=D.follow||{};D.close=D.close||{};
  const q=E('input','dsearch');q.placeholder='Search';q.oninput=()=>{const v=q.value.toLowerCase();body.querySelectorAll('.prow').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(v))};body.append(q);const t=E('div','xtabs');[['People','For you'],['Explore','Explore'],['Channels','Channels']].forEach(([k,n])=>t.append(B(n,()=>discover(k),k==tab?'on':'')));body.append(t);
- if(tab=='People'){const ai_=B('',assistant,'xai');ai_.append(E('b','','✨ CHATOVA AI'),E('small','','Ask anything'));body.append(ai_,E('b','xh','Suggested for you'));const g=E('div','xcards');g.className='plist';const real=D.chats.filter(c=>c.uid);real.forEach(c=>{const x=B('',()=>{document.querySelectorAll('.disc').forEach(y=>y.remove());cur=c;page='Chats';draw()},'prow'),av=E('span','av',c.n[0].toUpperCase()),t=E('span');tint(av,c.n);pic(av,c.photo);t.append(E('b','',c.n.split(' @')[0]),E('small','',c.status||''));x.append(av,t,E('em','','Message'));g.append(x)});if(!real.length)g.append(E('p','','No people yet. Log in and check the internet.'));const cf=B('',()=>{D.closeOnly=!D.closeOnly;save();discover()},'xset'),tx=E('span');tx.append(E('b','','Close friends story'),E('small','','Only people marked ★'));cf.append(tx,sw(D.closeOnly));body.append(g,cf)}
+ if(tab=='People'){const ai_=B('',assistant,'xai');ai_.append(E('b','','✨ CHATOVA AI'),E('small','','Ask anything'));body.append(ai_,E('b','xh','Your people'));const hit=E('div','plist');body.append(hit);window.findUser&&window.findUser(q,hit);const g=E('div','xcards');g.className='plist';const real=D.chats.filter(c=>c.uid);real.forEach(c=>{const x=B('',()=>{document.querySelectorAll('.disc').forEach(y=>y.remove());cur=c;page='Chats';draw()},'prow'),av=E('span','av',c.n[0].toUpperCase()),t=E('span');tint(av,c.n);pic(av,c.photo);t.append(E('b','',c.n.split(' @')[0]),E('small','',c.status||''));x.append(av,t,E('em','','Message'));g.append(x)});if(!real.length)g.append(E('p','','No people yet. Type a username above to find someone.'));const cf=B('',()=>{D.closeOnly=!D.closeOnly;save();discover()},'xset'),tx=E('span');tx.append(E('b','','Close friends story'),E('small','','Only people marked ★'));cf.append(tx,sw(D.closeOnly));body.append(g);window.suggest&&window.suggest(body);body.append(cf)}
  if(tab=='Explore'){const g=E('div','xgrid'),own=(D.demo||[]).concat(D.feed||[]).filter(p=>p.img).map(p=>p.img),s=[['#ff9a5c','#b1337a','☕'],['#22c1c3','#4a3fd1','⛰️'],['#f9d423','#ff4e50','🌅'],['#43e97b','#119da4','🌿'],['#a18cd1','#fbc2eb','🎶'],['#4facfe','#1b2a6b','🌊'],['#fa709a','#fee140','🌸'],['#30cfd0','#330867','🌃'],['#f6a85c','#7a3b1d','🍲']].map(x=>tile(...x));own.concat(s).forEach(u=>{const i=E('img');i.src=u;i.onclick=reels;g.append(i)});body.append(B('▶  Watch Reels',reels,'xai'),g)}
  if(tab=='Channels')[['CHATOVA News','Updates from the app'],['Music Daily','A new song every day'],['Sport Ethiopia','Scores and stories']].forEach(([n,d])=>{const c=E('div','xchan'),tx=E('span');tx.append(E('b','',n),E('small','',d+' · sample'));c.append(face(n),tx,B('Join',()=>join(n),'xfol'));body.append(c)})}
 function viewHl(h){const o=E('div','pg reelpg'),i=E('img');i.src=h.u;o.append(E('div','xprog'),E('b','xtitle',h.n),B('✕',()=>o.remove(),'rx0'),i);document.body.append(o);setTimeout(()=>o.remove(),6000)}
@@ -1368,6 +1368,21 @@ draw()})();
 /* Real chat, online / last seen (Supabase) */
 (()=>{let ws,beat,busy=false,ticks=0,again=false;
 const me=()=>D.in&&D.sb&&D.sb.id;
+const rpc=async(fn,args)=>{const k=await token(),r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(!r.ok)throw r.status;return r.json()};
+const userRow_=(t,i)=>{if(!me())return;const mark=E('small');mark.style.cssText='display:block;font-weight:700';t.append(mark);i.maxLength=20;i.autocapitalize='none';i.spellcheck=false;let wait,n=0;
+ const say=(text,ok)=>{mark.textContent=text;mark.style.color=ok?'#1fa85a':'#E5484D';i.style.color=ok===false?'#E5484D':''};
+ const val=()=>i.value.trim().replace(/^@/,'').toLowerCase();
+ const check=async()=>{const u=val(),turn=++n;if(u==D.user){say('',true);return}if(!/^[a-z0-9_]{3,20}$/.test(u)){say('✕ 3-20 characters: a-z, 0-9, _',false);return false}
+  try{const free=await rpc('username_free',{p_username:u});if(turn!=n)return;say(free?'✓ Available':'✕ Username is taken',free);return free}catch(e){say('✕ Could not check. Check the internet.',false);return false}};
+ i.oninput=()=>{clearTimeout(wait);n++;mark.textContent='';i.style.color='';wait=setTimeout(check,400)};
+ i.onchange=async()=>{clearTimeout(wait);const u=val();if(u==D.user){i.value=u;say('',true);return}if(!await check()||val()!=u)return;
+  try{await api('profiles?id=eq.'+D.sb.id,{method:'PATCH',body:JSON.stringify({username:u})});D.user=u;i.value=u;save();say('✓ Saved',true);toast('Saved')}catch(e){say(e===409?'✕ Username is taken':'✕ Could not save. Try again.',false)}}};
+window.userRow=userRow_;
+function personRow(p,note){const nm=p.name||p.username,x=B('',()=>{let c=D.chats.find(c=>c.uid==p.id);if(!c){let n=nm;if(D.chats.some(y=>y.n==n))n+=' @'+p.username;c={n,uid:p.id,owner:D.sb.id,m:[]};D.chats.push(c)}c.found=true;save();document.querySelectorAll('.disc').forEach(y=>y.remove());cur=c;page='Chats';draw();sync()},'prow'),av=E('span','av',nm[0].toUpperCase()),t=E('span');tint(av,nm);t.append(E('b','',nm),E('small','','@'+p.username+(note?' · '+note:'')));x.append(av,t,E('em','','Message'));return x}
+window.suggest=async function(body){if(!me())return;const box=E('div','plist');body.append(box);try{const r=await rpc('suggest_people');if(!r.length)return;box.append(E('b','xh','People you may know'));r.forEach(p=>box.append(personRow(p,p.mutual+' mutual')))}catch(e){}};
+window.findUser=function(q,box){q.placeholder='Search by exact username';const filter=q.oninput;let wait;q.oninput=()=>{filter();clearTimeout(wait);box.textContent='';const u=q.value.trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{3,32}$/.test(u)||!me())return;
+ wait=setTimeout(async()=>{try{const r=await rpc('find_user',{p_username:u});if(q.value.trim().replace(/^@/,'').toLowerCase()!=u)return;box.textContent='';if(!r.length){box.append(E('p','','No user with this username.'));return}
+  box.append(personRow(r[0]))}catch(e){box.textContent='';box.append(E('p','','Could not search. Check the internet.'))}},400)}};
 const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000}catch(e){return 0}};
 let renewing;const token=()=>{if(exp(D.sb.access)-Date.now()>60000)return Promise.resolve(D.sb.access);
  return renewing||(renewing=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:D.sb.refresh}).then(r=>{if(!r.ok){if(r.status==400){D.in=false;D.sb=null;save();draw();toast('Please log in again')}throw 0}D.sb.access=r.j.access_token;D.sb.refresh=r.j.refresh_token;save();return D.sb.access}).finally(()=>renewing=null))};
@@ -1518,8 +1533,12 @@ addEventListener('pagehide',()=>{live&&live.close('Call ended',true)});
 async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=true;return}busy=true;
  try{const id=D.sb.id;let changed=false;
   const n0=D.chats.length;D.chats=D.chats.filter(c=>!c.uid||c.owner==id);changed=n0!=D.chats.length;
-  const people=await api('profiles?select=id,name,username,last_seen&id=neq.'+id+'&limit=200');
   const rows=(await api('messages?select=id,sender,recipient,body,created_at&order=id.desc&limit=500')).reverse();
+  const known=new Set(rows.map(r=>r.sender==id?r.recipient:r.sender));
+  if(D.userOf!=id){const own=await api('profiles?select=username&id=eq.'+id);if(own[0]){D.user=own[0].username;D.userOf=id;save();if(D.in&&page=='Profile')draw()}}
+  const n1=D.chats.length;D.chats=D.chats.filter(c=>!c.uid||c==cur||c.found||c.m.length||known.has(c.uid));if(n1!=D.chats.length)changed=true;
+  D.chats.forEach(c=>c.uid&&known.add(c.uid));known.delete(id);
+  const people=known.size?await api('profiles?select=id,name,username,last_seen&id=in.('+[...known].join(',')+')'):[];
   people.forEach(p=>{let c=D.chats.find(c=>c.uid==p.id);if(!c){let n=p.name||p.username;if(D.chats.some(x=>x.n==n))n+=' @'+p.username;c={n,uid:p.id,owner:id,m:[]};D.chats.push(c);changed=true}
    const s=seen(p.last_seen);if(c.status!=s){c.status=s;if(cur==c)changed=true}});
   D.got=D.got||{};const handled=new Set(rows.filter(r=>r.sender==id&&r.body.startsWith(CALL)).map(r=>r.body.split('|')[2]));
