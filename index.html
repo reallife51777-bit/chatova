@@ -1435,7 +1435,7 @@ async function sendMedia(c,o){if(!/^(image|video|audio)$/.test(o.kind)||!o.blob)
  const me_=D.sb.id,ext=(f.type.split('/')[1]||'bin').replace(/[^a-z0-9]/gi,''),path=me_+'/'+c.uid+'/'+crypto.randomUUID()+'.'+ext,d=o.d?Math.round(o.d*10)/10:0,round=o.t=='Video message',m={t:audio?'Voice message':round?o.t:o.kind=='image'?'Photo':'Video',d,front:o.front,kind:o.kind,url:URL.createObjectURL(f),time:now(),wait:true};
  c.m.push(m);reply=null;draw();toast('Sending… (limit 15 MB)');
  const state={p:0},done=ring(m.url,state);
- try{await upload('media/'+path,f,p=>state.p=p);await api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:MARK+[o.kind,path,d,round?1:0,o.front?1:0].join('|')}),headers:{Prefer:'return=minimal'}});done();c.m.splice(c.m.indexOf(m),1);sync()}
+ try{await upload('media/'+path,f,p=>state.p=p);await api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:MARK+[o.kind,path,d,round?1:0,o.front?1:0].join('|')}),headers:{Prefer:'return=minimal'}});ring_(c.uid);done();c.m.splice(c.m.indexOf(m),1);sync()}
  catch(e){done();c.m.splice(c.m.indexOf(m),1);save();draw();toast(e?'Not sent (error '+e+')':'Not sent. Check the internet.')}}
 const seen=t=>{if(!t)return'last seen a while ago';const d=Date.now()-new Date(t);if(d<75000)return'online';const x=new Date(t),today=x.toDateString()==new Date().toDateString();return'last seen '+x.toLocaleString([],today?{hour:'2-digit',minute:'2-digit'}:{dateStyle:'medium',timeStyle:'short'})};
 /* Real voice and video calls (WebRTC; signals travel as private rows in messages) */
@@ -1535,6 +1535,7 @@ else if(sent)logCall(start?'Outgoing '+kind+' call · '+dur:picked?'Outgoing '+k
  if(offer){say('Incoming '+(video?'video':'voice')+' call');row.append(btn(IC.end,'Decline','#E5484D',()=>close('Declined',true)),btn(IC.yes,'Accept','#30A46C',accept));sound('incoming');signal(c.uid,'ringing',id).catch(()=>{});limit=setTimeout(()=>close('Missed call'),47000)}
  else{controls();dial()}}
 const edge=async(opt={})=>{const k=await token(),r=await fetch(SB+'/functions/v1/push',{...opt,headers:{apikey:SK,Authorization:'Bearer '+k,'x-user-token':k,'Content-Type':'application/json'}});if(!r.ok)throw r.status;return r.json()};
+function ring_(to){edge({method:'POST',body:JSON.stringify({to})}).catch(()=>{})}
 let pushed='',tried_=0;
 async function pushOn(){if(!me()||pushed==me()||!('serviceWorker'in navigator)||!('PushManager'in window)||Notification.permission!='granted'||Date.now()-tried_<20000)return;tried_=Date.now();const id=me();pushed=id;
  try{await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
@@ -1596,7 +1597,7 @@ new MutationObserver(tidy).observe(act,{childList:true});
 const before=send;send=o=>{const c=cur;if(!c||!c.uid)return before(o);
  if(o.kind)return sendMedia(c,o);if(!o.t)return;
  const m={t:o.t,time:now(),r:reply,wait:true};c.m.push(m);reply=null;save();draw();
- api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:o.t}),headers:{Prefer:'return=minimal'}}).then(()=>{c.m.splice(c.m.indexOf(m),1);sync()}).catch(()=>{c.m.splice(c.m.indexOf(m),1);save();draw();$('m').value=o.t;toast('Not sent. Check the internet.')})};
+ api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:o.t}),headers:{Prefer:'return=minimal'}}).then(()=>{ring_(c.uid);c.m.splice(c.m.indexOf(m),1);sync()}).catch(()=>{c.m.splice(c.m.indexOf(m),1);save();draw();$('m').value=o.t;toast('Not sent. Check the internet.')})};
 let last='';setInterval(()=>{if(document.hidden)return;const id=me()||'';if(id!=last){if(last&&!id)pushOff();last=id;if(ws){ws.close();ws=null}ticks=0}if(!id)return;if(ticks%30==0)ping();if(ticks%10==0)sync();ticks++},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){ping();sync()}});
 })();
