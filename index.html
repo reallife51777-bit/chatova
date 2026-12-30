@@ -1393,6 +1393,56 @@ async function sendMedia(c,o){if(!/^(image|video)$/.test(o.kind)||!o.blob)return
  try{await upload('media/'+path,f,p=>state.p=p);await api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:MARK+o.kind+'|'+path}),headers:{Prefer:'return=minimal'}});done();c.m.splice(c.m.indexOf(m),1);sync()}
  catch(e){done();c.m.splice(c.m.indexOf(m),1);save();draw();toast('Not sent. Check the internet.')}}
 const seen=t=>{if(!t)return'last seen a while ago';const d=Date.now()-new Date(t);if(d<75000)return'online';const x=new Date(t),today=x.toDateString()==new Date().toDateString();return'last seen '+x.toLocaleString([],today?{hour:'2-digit',minute:'2-digit'}:{dateStyle:'medium',timeStyle:'short'})};
+/* Real voice and video calls (WebRTC; signals travel as private rows in messages) */
+const CALL='\u0001call|',ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}],parts={},dead={};
+let live=null;
+const zip=async s=>{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return btoa(String.fromCharCode(...b))};
+const unzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+async function signal(to,type,id,data){const d=data?await zip(JSON.stringify(data)):'',n=Math.max(1,Math.ceil(d.length/1500));
+ await api('messages',{method:'POST',body:JSON.stringify(Array.from({length:n},(_,i)=>({recipient:to,body:CALL+[type,id,i,n,d.slice(i*1500,(i+1)*1500)].join('|')}))),headers:{Prefer:'return=minimal'}})}
+async function incoming(r,c){if(Date.now()-new Date(r.created_at)>90000)return;const[type,id,i,n,d]=r.body.slice(CALL.length).split('|');
+ if(type=='end'){dead[id]=1;if(live&&live.id==id)live.close('Call ended');return}
+ const a=parts[type+id]||(parts[type+id]=[]);a[+i]=d;if(a.filter(x=>x!=null).length<+n)return;delete parts[type+id];
+ const data=JSON.parse(await unzip(a.join('')));
+ if(type=='offer'){if(dead[id])return;if(live){signal(c.uid,'end',id).catch(()=>{});return}screen(c,data.video,id,data.sdp)}
+ else if(type=='answer'&&live&&live.id==id)live.answered(data.sdp)}
+function screen(c,video,id,offer){const E_=t=>document.createElement(t),o=E_('div'),far=E_('video'),near=E_('video'),head=E_('div'),name=E_('b'),st=E_('span'),row=E_('div');
+ let pc,stream,timer,limit,tone,lost,closed=false,face='user',start=0;
+ o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:60;padding:0;display:block;background:linear-gradient(#1b2440,#0b0e18);color:#fff';
+ far.autoplay=far.playsInline=near.autoplay=near.playsInline=near.muted=true;
+ far.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover'+(video?'':';opacity:0;pointer-events:none');
+ near.style.cssText='position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 96px);width:104px;height:150px;object-fit:cover;border-radius:16px;background:#000;display:none';
+ head.style.cssText='position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 28px);display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:0 1px 6px #000';
+ name.style.fontSize='24px';name.textContent=c.n;head.append(name,st);
+ row.style.cssText='position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);display:flex;justify-content:center;gap:22px';
+ const btn=(label,bg,fn)=>{const b=E_('button');b.type='button';b.textContent=label;b.style.cssText='width:72px;height:72px;border-radius:50%;border:0;padding:0;color:#fff;font-size:13px;background:'+bg;b.onclick=e=>{e.stopPropagation();fn(b)};return b};
+ const say=t=>st.textContent=t;
+ const beep=()=>{navigator.vibrate&&navigator.vibrate(offer?[400,200,400]:0);try{const x=tone.ctx,g=x.createGain(),s=x.createOscillator();g.gain.value=.06;s.frequency.value=offer?660:440;s.connect(g).connect(x.destination);s.start();s.stop(x.currentTime+.5)}catch(e){}};
+ const quiet=()=>{if(tone){clearInterval(tone.t);tone.ctx&&tone.ctx.close();tone=null;navigator.vibrate&&navigator.vibrate(0)}};
+ const sound=()=>{tone={};try{tone.ctx=new AudioContext}catch(e){}beep();tone.t=setInterval(beep,2000)};
+ const close=(why,tell)=>{if(closed)return;closed=true;dead[id]=1;quiet();clearTimeout(limit);clearTimeout(lost);clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());if(pc)pc.close();if(tell)signal(c.uid,'end',id).catch(()=>{});live=null;say(why||'Call ended');row.textContent='';setTimeout(()=>o.remove(),1500)};
+ const hang=label=>btn(label,'#E5484D',()=>close('Call ended',true));
+ const connected=()=>{clearTimeout(lost);if(start)return;quiet();clearTimeout(limit);start=Date.now();const tick=()=>{const s=Math.floor((Date.now()-start)/1000);say(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))};tick();timer=setInterval(tick,1000)};
+ const controls=()=>{row.textContent='';row.append(btn('Mute','#ffffff30',b=>{const t=stream&&stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;b.textContent=t.enabled?'Mute':'Unmute'}));
+  if(video)row.append(btn('Camera off','#ffffff30',b=>{const t=stream&&stream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;b.textContent=t.enabled?'Camera off':'Camera on'}),btn('Flip','#ffffff30',flip));
+  row.append(hang('End'))};
+ async function flip(){const next=face=='user'?'environment':'user',old=stream&&stream.getVideoTracks()[0];if(!old)return;old.stop();let t;try{t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:next}})).getVideoTracks()[0];face=next}catch(e){try{t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:face}})).getVideoTracks()[0]}catch(x){return toast('Camera is not available')}}
+  if(closed)return t.stop();stream.removeTrack(old);stream.addTrack(t);near.srcObject=stream;const s=pc.getSenders().find(s=>s.track&&s.track.kind=='video');s&&s.replaceTrack(t)}
+ async function setup(){stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:face}:false});if(closed){stream.getTracks().forEach(t=>t.stop());throw 0}
+  if(video){near.srcObject=stream;near.style.display='block'}pc=new RTCPeerConnection({iceServers:ICE});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{far.srcObject=e.streams[0];far.play().catch(()=>{})};
+  pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s=='connected')connected();else if(s=='failed')close('Could not connect on this network',true);else if(s=='disconnected'){clearTimeout(lost);lost=setTimeout(()=>close('Connection lost',true),10000)}}}
+ const gathered=()=>new Promise(res=>{if(pc.iceGatheringState=='complete')return res();const t=setTimeout(res,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(t);res()}})});
+ const fail=e=>{if(closed)return;console.warn(e);close(!stream?'Allow the microphone'+(video?' and camera':'')+' and try again':'Call failed. Check the internet.',true)};
+ const wait=()=>{clearTimeout(limit);limit=setTimeout(()=>close('Could not connect',true),30000)};
+ async function dial(){try{say('Starting…');await setup();await pc.setLocalDescription(await pc.createOffer());await gathered();if(closed)return;await signal(c.uid,'offer',id,{video,sdp:pc.localDescription.sdp});if(closed)return signal(c.uid,'end',id).catch(()=>{});say('Calling…');sound();limit=setTimeout(()=>close('No answer',true),45000)}catch(e){fail(e)}}
+ async function accept(){try{quiet();clearTimeout(limit);say('Connecting…');controls();await setup();await pc.setRemoteDescription({type:'offer',sdp:offer});await pc.setLocalDescription(await pc.createAnswer());await gathered();if(closed)return;wait();await signal(c.uid,'answer',id,{sdp:pc.localDescription.sdp})}catch(e){fail(e)}}
+ live={id,close,answered:async sdp=>{if(!pc||pc.remoteDescription)return;quiet();say('Connecting…');wait();try{await pc.setRemoteDescription({type:'answer',sdp})}catch(e){fail(e)}}};
+ o.onclick=e=>e.stopPropagation();o.append(far,near,head,row);document.body.append(o);
+ if(offer){say('Incoming '+(video?'video':'voice')+' call');row.append(btn('Decline','#E5484D',()=>close('Declined',true)),btn('Accept','#30A46C',accept));sound();limit=setTimeout(()=>close('Missed call'),45000)}
+ else{controls();dial()}}
+const demoCall=call;call=kind=>{if(!cur||!cur.uid)return demoCall(kind);if(live)return;if(!window.RTCPeerConnection||!window.CompressionStream)return toast('Calls are not supported in this browser');screen(cur,kind=='Video',crypto.randomUUID())};
+addEventListener('pagehide',()=>{live&&live.close('Call ended',true)});
 async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=true;return}busy=true;
  try{const id=D.sb.id;let changed=false;
   const n0=D.chats.length;D.chats=D.chats.filter(c=>!c.uid||c.owner==id);changed=n0!=D.chats.length;
@@ -1401,7 +1451,7 @@ async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=
   people.forEach(p=>{let c=D.chats.find(c=>c.uid==p.id);if(!c){let n=p.name||p.username;if(D.chats.some(x=>x.n==n))n+=' @'+p.username;c={n,uid:p.id,owner:id,m:[]};D.chats.push(c);changed=true}
    const s=seen(p.last_seen);if(c.status!=s){c.status=s;if(cur==c)changed=true}});
   D.got=D.got||{};
-  rows.forEach(r=>{if(D.got[r.id])return;const mine=r.sender==id,c=D.chats.find(c=>c.uid==(mine?r.recipient:r.sender));if(!c)return;D.got[r.id]=1;changed=true;
+  rows.forEach(r=>{if(D.got[r.id])return;const mine=r.sender==id,c=D.chats.find(c=>c.uid==(mine?r.recipient:r.sender));if(!c)return;D.got[r.id]=1;if(r.body.startsWith(CALL)){save();if(!mine)incoming(r,c).catch(e=>console.warn(e));return}changed=true;
    const p=r.body.startsWith(MARK)?r.body.slice(MARK.length).split('|'):null;c.m.push({t:p?(p[0]=='video'?'Video':'Photo'):r.body,...(p?{kind:p[0]=='video'?'video':'image',mp:p[1]}:{}),sid:r.id,them:!mine,time:new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})});
   if(changed){save();const y=$('view').scrollTop,low=$('view').scrollHeight-y-$('view').clientHeight<80;if(D.in&&(page=='Chats')){draw();if(cur)$('view').scrollTop=low?$('view').scrollHeight:y}}
   media();if(!ws)listen()}catch(e){}finally{busy=false;if(again){again=false;sync()}}}
