@@ -1155,7 +1155,7 @@ let rt;const resendWait=()=>{clearInterval(rt);let n=60;const t=()=>{$('rs').dis
 const resetLogin=()=>{['em','vc','nm','pw'].forEach(i=>$(i).value='');rec2=null;step(1)};
 $('bk').onclick=()=>{const was=at;passStep();step(was==3?1:3)};
 $('n1').onclick=()=>{if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail()))return ferr($('em'),'This email address is not correct');$('nm').placeholder='Your name (new accounts only)';passStep();step(3)};
-const sendCode=(f,em)=>f=='email'?sb('/auth/v1/otp',{email:em,create_user:false}):f=='recovery'?sb('/auth/v1/recover',{email:em}):sb('/auth/v1/resend',{type:'signup',email:em});
+const sendCode=(f,em)=>f=='email'||f=='recovery'?sb('/auth/v1/recover',{email:em}):sb('/auth/v1/resend',{type:'signup',email:em});
 const offline=()=>fail('No connection. Check the internet.');
 $('rs').onclick=async()=>{$('rs').disabled=true;fail('');try{const r=await sendCode(flow,pend);if(!r.ok){$('rs').disabled=false;return fail(r.j.msg||'Could not send the code. Try again.')}resendWait();toast('New code sent')}catch(e){$('rs').disabled=false;offline()}};
 $('fp').onclick=async()=>{const em=mail(),b=$('fp');b.disabled=true;fail('');try{const r=await sendCode('recovery',em);if(!r.ok)return fail(r.j.msg||'Could not send the code. Try again.');codeStep('recovery',em)}catch(e){offline()}finally{b.disabled=false}};
@@ -1168,7 +1168,7 @@ const enter=async(j,n)=>{const k=j.access_token,id=j.user.id,em=j.user.email||ma
  if(!pr.ok)return fail('Could not save your profile. Try again.');
  good('pw');D.sb={id,access:k,refresh:j.refresh_token};D.name=name;D.email=em;D.in=true;page='Chats';save();resetLogin();draw()};
 $('n2').onclick=async()=>{const token=$('vc').value.trim(),btn=$('n2');if(!/^\d{6}$/.test(token))return ferr($('vc'),'Enter the 6 digits');if(wait('code'))return cool('code',$('vc'),btn);btn.disabled=true;fail('');
-try{const r=await sb('/auth/v1/verify',{type:flow,email:pend,token});
+try{const r=await sb('/auth/v1/verify',{type:flow=='email'?'recovery':flow,email:pend,token});
  if(!r.ok){if(r.status==429)return fail('Too many tries. Wait a moment.');miss('code');return wait('code')?cool('code',$('vc'),btn):ferr($('vc'),'Wrong or expired code.')}
  good('code');if(flow=='signup')return await enter(r.j,typed);if(flow=='email')return await enter(r.j);
  passStep();rec2=r.j;$('nm').hidden=true;$('fp').hidden=true;$('ph').textContent='Choose a new password';$('pw').placeholder='New password (6+ characters)';step(3)}
@@ -1178,7 +1178,7 @@ try{if(rec2){const u=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apike
   if(!u.ok){const j=await u.json().catch(()=>({}));return fail(j.msg||'Could not change the password.')}
   await enter(rec2);return toast('Password changed')}
  let r=await sb('/auth/v1/token?grant_type=password',{email:em,password:pw});
- if(r.ok&&r.j.user?.user_metadata?.two_step){const c=await sb('/auth/v1/otp',{email:em,create_user:false});if(!c.ok&&c.status!=429)return fail(c.j.msg||'Could not send the code.');D.two=true;codeStep('email',em);return}
+ if(r.ok&&r.j.user?.user_metadata?.two_step){const c=await sb('/auth/v1/recover',{email:em});if(!c.ok&&c.status!=429)return fail(c.j.msg||'Could not send the code.');D.two=true;codeStep('email',em);return}
  if(!r.ok){if(r.status!=400)return fail(r.j.msg||'Server error. Try again.');
   if(r.j.error_code=='email_not_confirmed'){typed=n;const c=await sendCode('signup',em);codeStep('signup',em);if(!c.ok)fail(c.j.msg||'Could not send a new code. Use the last one.');return}
   if(!n){miss('pw');return ferr($('pw'),'Wrong password. New here? Add your name.')}
@@ -1597,9 +1597,9 @@ function moodPicker(){const box=sheet2('How do you feel?'),q=E('input'),g=E('div
  const M='😊 Happy,😍 In love,🤩 Excited,😌 Calm,🙏 Grateful,💪 Strong,😎 Cool,🥳 Party,🤔 Thinking,😴 Sleeping,🥱 Tired,🤒 Sick,😔 Sad,😢 Crying,😤 Angry,😰 Worried,🥺 Missing you,😂 Laughing,💼 Busy,📚 Studying,💻 Working,🎧 Chilling,🎮 Gaming,⚽ Football,🏋️ Gym,🚶 Walking,✈️ Traveling,🚗 Driving,☕ Coffee time,🍽️ Eating,🎬 Watching,🎵 Music,📖 Reading,🛍️ Shopping,🏠 At home,🤫 Do not disturb,🙌 Blessed,🔥 Motivated,🌙 Good night,☀️ Good morning'.split(',');
  q.placeholder='Search or write your own';q.maxLength=30;const list=()=>{g.textContent='';const v=q.value.trim();M.filter(m=>m.toLowerCase().includes(v.toLowerCase())).forEach(m=>g.append(B(m,()=>set(m),D.mood==m?'on':'')));if(v)g.append(B('✨ '+v,()=>set('✨ '+v),'on'))};q.oninput=list;box.append(q,g,B('Clear mood',()=>set(''),'go'));list()}
 async function realTwoStep(){if(!D.sb||!D.email)return toast('Log in first');const on=!D.two;
- try{const c=await sb('/auth/v1/otp',{email:D.email,create_user:false});if(!c.ok&&c.status!=429)return toast(c.j.msg||'Could not send the code');
+ try{const c=await sb('/auth/v1/recover',{email:D.email});if(!c.ok&&c.status!=429)return toast(c.j.msg||'Could not send the code');
  const box=sheet2(on?'Turn on two-step':'Turn off two-step'),i=E('input');i.inputMode='numeric';i.maxLength=6;i.placeholder='6-digit code';
- const go=B('Confirm',async()=>{go.disabled=true;try{const v=await sb('/auth/v1/verify',{type:'email',email:D.email,token:i.value.trim()});if(!v.ok){toast('Wrong or expired code');return}
+ const go=B('Confirm',async()=>{go.disabled=true;try{const v=await sb('/auth/v1/verify',{type:'recovery',email:D.email,token:i.value.trim()});if(!v.ok){toast('Wrong or expired code');return}
   D.sb.access=v.j.access_token;D.sb.refresh=v.j.refresh_token;save();const u=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:SK,'Content-Type':'application/json',Authorization:'Bearer '+D.sb.access},body:JSON.stringify({data:{two_step:on}})});if(!u.ok)throw 0;
   D.two=on?true:'';save();box.parentNode.remove();draw();toast(on?'Two-step is on':'Two-step is off')}catch(e){toast('Failed. Check the internet.')}finally{go.disabled=false}},'go');
  box.append(E('p','','We emailed a code to '+D.email),i,go)}catch(e){toast('No connection')}}
