@@ -1839,4 +1839,20 @@ body:has(.nice) #nav{display:none!important}
 .av.live::after{content:'';display:block;position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#14d66b;border:2px solid #fff}</style>
 <script>setInterval(()=>document.querySelectorAll('.av[data-uid]').forEach(a=>{const c=D.chats.find(c=>c.uid==a.dataset.uid);a.classList.toggle('live',navigator.onLine&&!!c&&c.status=='online')}),2000)</script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<style>
+:root:root:root #view .msg{max-width:72%;font-size:15px;padding:7px 11px}
+:root:root:root #view .them{margin-left:0!important;margin-right:auto!important}
+:root:root:root #view .msg.them{border-radius:18px 18px 18px 4px}
+:root:root:root #view .msg.voice{width:232px;max-width:72%;padding:6px 8px 4px}
+:root:root:root #view .msg:has(>img:not(.emo)){padding:4px}
+:root:root:root #view .msg>img:not(.emo){display:block;width:160px;height:160px;object-fit:cover;border-radius:14px;cursor:pointer}
+:root:root:root #view .vbox:not(.round){width:184px;height:128px;border-width:2px}
+:root:root:root #view .vbox.round{width:156px;height:156px}
+:root:root:root #view .vwrap.them :is(.vbox,.vf){margin-left:0;margin-right:auto}
+:root:root:root #view .vwrap.them .vbox{border-color:#9aa3b8}
+</style>
+<script>
+(()=>{const v=document.getElementById('view'),side=()=>{for(const e of v.children)if(e._m)e.classList.toggle('them',!!e._m.them)};new MutationObserver(side).observe(v,{childList:true});side();
+document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('#view .msg>img:not(.emo)');if(!i||sel)return;e.stopPropagation();e.preventDefault();const o=document.createElement('div'),p=new Image,x=document.createElement('button');o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;padding:0';p.src=i.src;p.style.cssText='max-width:100vw;max-height:100vh;object-fit:contain';x.textContent='✕';x.ariaLabel='Close';x.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:18px';x.onclick=ev=>{ev.stopPropagation();o.remove()};o.onclick=ev=>ev.stopPropagation();o.append(p,x);document.body.append(o)},true)})();
+</script>
 </body></html>
