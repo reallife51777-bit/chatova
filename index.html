@@ -1675,10 +1675,11 @@ async function realTwoStep(){if(!D.sb||!D.email)return toast('Log in first');con
 /* living app background */
 (()=>{const st=document.getElementById('bgst');let k=0,was='';const R=':root:root:root:root:root:root';
 const paint=()=>{const mode=D.bgMode||'move',ph=D.bgPhotos||[],S=[R+' body',R+' .pg:not(.reelpg)',R+' .pf'].join(',');let c='';
- if(mode=='photos'&&ph.length){const v='rgba(0,0,0,'+(D.bgDim??20)/100+')',G=R+':has(main:not(.chatting))';c=S+'{background:linear-gradient('+v+','+v+'),url("'+bgShown(ph[k%ph.length])+'") '+BGPOS+' / '+bgSize()+' fixed no-repeat!important;transition:background-image 1.4s}'+R+' .scroll:not(.chat){background:transparent!important}'+G+'{--card:#0a0e1a8c;--tx:#fff;--mut:#dde1ee;--bg:#0a0e1a}'+G+' :is(main,.pg,.pf){color:#fff}'+G+' :is(#nav,.list>button,.list>label,.more3,.tile,header,input,.fchips button:not(.on)){background:#0a0e1a80!important;color:#fff!important;border-color:#ffffff26!important}'+G+' :is(#nav,header,.list,.more3,.tile) :is(button,b,small,span,em){color:#fff}'}
+ if(mode=='photos'&&ph.length){const v='rgba(0,0,0,'+(D.bgDim??20)/100+')',G=R+':has(main:not(.chatting))';c=S+'{background:linear-gradient('+v+','+v+'),url("'+soft(bgShown(ph[k%ph.length]))+'") '+BGPOS+' / '+bgSize()+' fixed no-repeat!important;transition:background-image 1.4s}'+R+' .scroll:not(.chat){background:transparent!important}'+G+'{--card:#0a0e1a8c;--tx:#fff;--mut:#dde1ee;--bg:#0a0e1a}'+G+' :is(main,.pg,.pf){color:#fff}'+G+' :is(#nav,.list>button,.list>label,.more3,.tile,header,input,.fchips button:not(.on)){background:#0a0e1a80!important;color:#fff!important;border-color:#ffffff26!important}'+G+' :is(#nav,header,.list,.more3,.tile) :is(button,b,small,span,em){color:#fff}'}
  else{c=R+':not(.dark) body,'+R+':not(.dark) .pg:not(.reelpg),'+R+':not(.dark) .pf{background:radial-gradient(at 20% 20%,#ffd9ec,transparent 55%),radial-gradient(at 85% 25%,#c9e4ff,transparent 55%),radial-gradient(at 75% 85%,#cdf5e4,transparent 55%),radial-gradient(at 15% 80%,#e3d8ff,transparent 55%),#f4f3ff!important;background-size:200% 200%!important'+(mode=='move'?';animation:drift 16s ease-in-out infinite alternate':'')+'}'+R+':not(.dark) .scroll:not(.chat){background:transparent!important}@keyframes drift{0%{background-position:0 0}50%{background-position:100% 40%}100%{background-position:40% 100%}}'}
  if(c!=was)st.textContent=was=c};
 document.addEventListener('bgready',paint);setInterval(paint,1000);let since=0;setInterval(()=>{if(!document.hidden&&++since>=(D.bgSec||6)){since=0;k++;paint()}},1000);paint();
+const SOFT={};function soft(u){const l=D.bgBlur||0;if(!l)return u;const key=l+u;if(key in SOFT)return SOFT[key]||u;SOFT[key]='';const m=new Image;m.onload=()=>{const q=1/(1+l),a=document.createElement('canvas'),b=document.createElement('canvas');a.width=Math.max(24,m.width*q);a.height=Math.max(24,m.height*q);a.getContext('2d').drawImage(m,0,0,a.width,a.height);b.width=m.width/2;b.height=m.height/2;const x=b.getContext('2d');x.imageSmoothingQuality='high';if('filter'in x)x.filter='blur('+l+'px)';x.drawImage(a,-l*2,-l*2,b.width+l*4,b.height+l*4);SOFT[key]=b.toDataURL('image/jpeg',.82);paint()};m.src=u;return u}
 const small=f=>new Promise(res=>{const m=new Image,u=URL.createObjectURL(f);m.onload=()=>{const q=Math.min(1,1440/Math.max(m.width,m.height)),cv=document.createElement('canvas');cv.width=m.width*q;cv.height=m.height*q;cv.getContext('2d').drawImage(m,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.8))};m.onerror=()=>res('');m.src=u});
 function picker(){const box=sheet2('App background'),g=E('div','bgopts'),th=E('div','bgthumbs'),sec=E('div','bgsec'),f=E('input');f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;box.parentNode.classList.add('nice');
  const list=()=>{const cur_=D.bgMode||'move',ph=D.bgPhotos||[];g.textContent='';th.textContent='';sec.textContent='';
@@ -1688,7 +1689,7 @@ function picker(){const box=sheet2('App background'),g=E('div','bgopts'),th=E('d
  const op=E('div','bgx');
  const opts=()=>{op.textContent='';if(D.bgMode!='photos'||!(D.bgPhotos||[]).length)return;const r=E('div','fits');
   [['fill','Full screen','Edges are cut'],['whole','Whole photo','Soft blur around']].forEach(([v,n,d])=>{const b=B('',()=>{D.bgFit=v;save();paint();opts()},(D.bgFit||'fill')==v?'on':''),i=E('i',v);i.style.setProperty('--u','url("'+D.bgPhotos[0]+'")');b.append(i,E('b','',n),E('small','',d));r.append(b)});
-  const dim=B('◐  Dim the photo',()=>{let el=box;while(el.parentNode&&el.parentNode!==document.body&&el.parentNode.tagName!='MAIN')el=el.parentNode;el.remove();const bar=E('div','dimbar'),n=E('input');n.type='range';n.min=0;n.max=70;n.value=D.bgDim??20;n.oninput=()=>{D.bgDim=+n.value;paint()};bar.append(E('b','','Dim'),n,B('Done',()=>{save();bar.remove()}));document.body.append(bar)},'bgrowx'),
+  const dim=B('◐  Dim and blur the photo',()=>{let el=box;while(el.parentNode&&el.parentNode!==document.body&&el.parentNode.tagName!='MAIN')el=el.parentNode;el.remove();const bar=E('div','dimbar'),n=E('input');n.type='range';n.min=0;n.max=70;n.value=D.bgDim??20;n.oninput=()=>{D.bgDim=+n.value;paint()};bar.append(E('b','','Dim'),n,B('Done',()=>{save();bar.remove()}));const bl=E('input');bl.type='range';bl.min=0;bl.max=12;bl.value=D.bgBlur||0;bl.onchange=()=>{D.bgBlur=+bl.value;save();paint()};bar.append(E('b','','Blur'),bl);document.body.append(bar)},'bgrowx'),
   sw=B('📱  Move with the phone',()=>{D.bgSway=D.bgSway===false;save();opts()},'bgrowx sw'+(D.bgSway===false?'':' on'));
   op.append(E('b','','How the photo fits'),r,dim,sw)};
  new MutationObserver(opts).observe(g,{childList:true});box.append(g,th,sec,op,f);list();opts()}
@@ -1815,5 +1816,27 @@ if(D.in&&!cur)draw();tidy()})();
 :root:root:root:root:root:root:root:root main.photo #view :is(.vf,.vbox.round .at){background:#070a14a6!important;color:#fff!important}
 :root:root:root:root:root:root:root:root main.photo #view .callmsg .ci{background:#ffffff26!important;color:#4ee08f!important}
 body:has(.nice) #nav{display:none!important}
+</style>
+<style>
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
+body:has(.sh2) #nav,body:has(.dimbar) #nav{display:none!important}
+.sh2.nice>div{max-height:94%}
+.dimbar{flex-wrap:wrap}.dimbar b{width:38px}.dimbar input{flex:1 1 calc(100% - 60px)}.dimbar button{margin-left:auto;order:9}
+:root:root:root:root:root:root:root:root:root #bar.selbar{background:#0a0e1acc!important;border:0}
+:root:root:root:root:root:root:root:root:root #bar.selbar :is(button,span){color:#fff}
+:root:root:root:root:root:root:root:root:root #bar.selbar button{background:#ffffff1f!important;border:1px solid #ffffff40}
+:root:root:root:root:root:root:root:root:root .pg.disc{--tx:#fff;--mut:#cfd4ea;--card:#ffffff17;--bg:#0b1020;color:#fff;background:var(--disc,#0b1020)!important;animation:none}
+:root:root:root:root:root:root:root:root:root .pg.disc :is(.phead,header){background:transparent!important;color:#fff}
+:root:root:root:root:root:root:root:root:root .pg.disc :is(.phead button,.phead b,.xtabs button,.dsearch){color:#fff!important}
+</style>
+<script>(()=>{const G=[['#2a1a5e','#0b1020'],['#0f3d4a','#08131f'],['#4a1942','#120a1c'],['#123b2a','#07140f'],['#4a2a12','#140c08'],['#14306b','#090d22'],['#571b2b','#16080e']];
+const set=()=>{const [a,b]=G[Math.floor(Date.now()/252e5)%G.length];document.documentElement.style.setProperty('--disc','radial-gradient(at 15% 0%,'+a+',transparent 70%),radial-gradient(at 100% 100%,'+a+',transparent 60%),'+b)};set();setInterval(set,60000)})();</script>
+<style>
+:root:root:root:root:root:root:root:root:root .sh2{top:0!important;bottom:0!important;height:auto!important;max-height:none!important;margin:0!important;padding-bottom:0!important}
+:root:root:root:root:root:root:root:root:root .sh2.nice>div{background:#0b1020!important;color:#fff!important;max-height:94%!important}
+:root:root:root:root:root:root:root:root:root .sh2.nice>div :is(b,small,span,h3){color:#fff!important}
+:root:root:root:root:root:root:root:root:root .sh2.nice .bgrowx{color:#fff!important}
+:root:root:root:root:root:root:root:root:root #bar.selbar{background:transparent!important}
+:root:root:root:root:root:root:root:root:root #bar.selbar button{background:#0a0e1acc!important}
 </style>
 </body></html>
