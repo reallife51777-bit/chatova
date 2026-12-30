@@ -883,13 +883,14 @@ function wpColors(){const w=WP(),t=w.t=='Custom'?[hex(w.hue,.5,.09),hex((w.hue+3
 function wpImage(){const w=WP(),c=wpColors();if(w.img){const a=Math.round((w.dim??25)*2.55).toString(16).padStart(2,'0');return'linear-gradient(#000000'+a+',#000000'+a+'),url("'+w.img+'")'}
  const p=pattern(w.p,!D.dark,w.s),g='linear-gradient(160deg,'+c.bg+','+(c.mid?c.mid+',':'')+c.end+')';return p?p+','+g:g}
 function applyWp(){const m=document.querySelector('main'),v=$('view'),w=WP(),plain=w.t=='Default'&&!w.bub&&!w.img;m.classList.toggle('chatting',!!cur);m.removeAttribute('style');v.removeAttribute('style');document.documentElement.dataset.wp=plain?'Default':'Theme';if(!cur)return;
- const c=wpColors();if(!plain){const card=D.dark?mix(c.bg,'#ffffff',.1):mix(c.me,'#ffffff',.86);
+ const c=wpColors();{const base=w.img?mix(c.me,'#0b0d14',.55):c.end,mine=w.bub||(D.dark?mix(base,'#ffffff',.17):mix(c.me,'#ffffff',.83));
+ for(const[k,x]of[['--bm',mine],['--bt',D.dark?mix(base,'#ffffff',.08):'#ffffff'],['--bx',D.dark||w.bub?'#ffffff':'#151a2b'],['--bi',D.dark?'#f2f4fa':'#151a2b']])m.style.setProperty(k,x)}if(!plain){const card=D.dark?mix(c.bg,'#ffffff',.1):mix(c.me,'#ffffff',.86);
   for(const[k,x]of Object.entries({'--bg':c.bg,'--card':card,'--me':c.me,'--pr':D.dark?mix(c.me,'#ffffff',.3):c.me,'--tx':D.dark?'#f2f4fa':'#1d2238','--mut':D.dark?'#a7b0c6':'#55607a'}))m.style.setProperty(k,x);
   m.style.color=D.dark?'#f2f4fa':'#1d2238';m.style.setProperty('background',c.bg,'important')}
  if(w.img||w.p!='None'||w.t!='Default'){for(const[k,x]of[['image',wpImage()],['size',w.img?'cover':'auto'],['position','center'],['repeat',w.img?'no-repeat':'repeat']])m.style.setProperty('background-'+k,x,'important')}}
 function wallEditor(c){c=c&&c.n?c:null;if(c){c.wp=c.wp||{...D.wp};wpFor=c}const o=E('div','pg'),h=E('div','phead'),body=E('div','pbody'),back=B('',()=>{wpFor=null;o.remove();draw()},'back');back.ariaLabel='Back';back.innerHTML=svg('M19 12H5M11 6l-6 6 6 6');h.append(back,E('b','',c?'Background · '+c.n:'Chat background'));o.append(h,body);
  const w=c?c.wp:D.wp,prev=E('div','wpv'),a=E('span','','Hello! 👋'),b=E('span','','This is how your chat looks');prev.append(a,b);
- const live=()=>{const c=wpColors();prev.style.backgroundImage=wpImage();prev.style.backgroundSize=w.img?'cover':'auto';prev.style.backgroundPosition='center';a.style.background=mix(c.me,'#141826',.32);a.style.color='#fff';b.style.color='#fff';b.style.background=c.me;save()};
+ const live=()=>{const c=wpColors();prev.style.backgroundImage=wpImage();prev.style.backgroundSize=w.img?'cover':'auto';prev.style.backgroundPosition='center';const base=w.img?mix(c.me,'#0b0d14',.55):c.end;a.style.background=D.dark?mix(base,'#ffffff',.08):'#ffffff';a.style.color=D.dark?'#fff':'#151a2b';b.style.background=w.bub||(D.dark?mix(base,'#ffffff',.17):mix(c.me,'#ffffff',.83));b.style.color=D.dark||w.bub?'#fff':'#151a2b';save()};
  const head=t=>E('div','wph',t),again=()=>{const y=o.scrollTop;render();o.scrollTop=y};
  const chips=(list,sel,fn)=>{const r=E('div','wpc');list.forEach(n=>r.append(B(n,()=>{fn(n);again()},n==sel?'on':'')));return r};
  const range=(val,max,fn,c)=>{const i=E('input','wpr '+(c||''));i.type='range';i.min=0;i.max=max;i.value=val;i.oninput=()=>{fn(+i.value);live()};return i};
@@ -1553,5 +1554,29 @@ const before=send;send=o=>{const c=cur;if(!c||!c.uid)return before(o);
 let last='';setInterval(()=>{if(document.hidden)return;const id=me()||'';if(id!=last){if(last&&!id)pushOff();last=id;if(ws){ws.close();ws=null}ticks=0}if(!id)return;if(ticks%30==0)ping();if(ticks%10==0)sync();ticks++},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){ping();sync()}});
 })();
+</script>
+<style>
+:root:root:root:root:root main.chatting #view .msg:not(.x){background:var(--bt);color:var(--bi);border:0;box-shadow:0 1px 3px #0003}
+:root:root:root:root:root main.chatting #view .msg.me:not(.x){background:var(--bm);color:var(--bx)}
+:root:root:root:root:root main.chatting #send{background:var(--bm)!important;color:var(--bx)!important}
+:root:root:root:root:root main.chatting #view .msg :is(.cap,.vic,u){color:inherit}
+:root:root:root:root:root main.chatting #view .msg .wave i{background:color-mix(in srgb,currentColor 40%,transparent)}
+:root:root:root:root:root main.chatting #view .msg .wave i.on{background:currentColor}
+#view .msg.callmsg{min-width:230px;display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center}
+.callmsg>.ct{grid-column:1;grid-row:1;font-weight:600}
+.callmsg>small{grid-column:1;grid-row:2;text-align:left}
+.callmsg>.ci{grid-column:2;grid-row:1/3;width:42px;height:42px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:#fff;color:#1c9b57;box-shadow:0 1px 4px #0004}
+.callmsg>.xtag{grid-column:1/3}
+</style><script>
+/* Telegram-style call entries */
+(()=>{const view=document.getElementById('view');
+const paint=()=>[...view.children].forEach(el=>{const m=el._m;if(!m||el.classList.contains('callmsg')||!/^📞 /.test(m.t||''))return;const small=el.querySelector('small:last-of-type');if(!small)return;
+ const[head,info]=m.t.slice(3).split(' · '),video=/video/i.test(head),talked=/^\d+:\d\d$/.test(info||''),bad=!talked&&(!!info||/Missed|Declined|Cancelled/.test(head));
+ [...el.childNodes].forEach(n=>{if(n.nodeType==3||n!=small&&!n.classList.contains('xtag'))n.remove()});
+ const title=document.createElement('span');title.className='ct';title.textContent=head.replace(/(voice |video )?call/i,(video?'Video ':'')+'Call').replace(/\b[a-z]/g,x=>x.toUpperCase());
+ const arrow=document.createElement('b');arrow.textContent=m.them?'↙ ':'↗ ';arrow.style.color=bad?'#ff5a5f':'#2fbf71';small.prepend(arrow);if(info)small.append(' · '+info);
+ const b=document.createElement('button');b.type='button';b.className='ci';b.ariaLabel='Call back';b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.3 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.7 21 3 13.3 3 3.9c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.3 1.1z"/></svg>';
+ b.onclick=e=>{e.stopPropagation();call(video?'Video':'Voice')};el.classList.add('callmsg');el.prepend(title);el.append(b)});
+new MutationObserver(paint).observe(view,{childList:true});paint()})();
 </script>
 </body></html>
