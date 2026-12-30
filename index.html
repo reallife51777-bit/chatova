@@ -904,7 +904,7 @@ function fitPhone(m){const W=900,H=Math.round(W*Math.max(1.6,Math.min(2.3,screen
  if(H-h>4){fade(0,0,0,f);fade(0,h,0,h-f)}if(W-w>4){fade(0,0,f,0);fade(w,0,w-f,0)}
  x.drawImage(p,(W-w)/2,(H-h)/2);return cv}
 const BGC={},bgR=()=>Math.max(1.6,Math.min(2.3,screen.height/screen.width||2));
-function bgShown(u){const fit=D.bgFit||'fill',key=fit+u;if(key in BGC)return BGC[key]||u;BGC[key]='';const m=new Image;m.onload=()=>{let cv;if(fit=='whole')cv=fitPhone(m);else{cv=document.createElement('canvas');cv.width=900;cv.height=Math.round(900*bgR());const q=Math.max(cv.width/m.width,cv.height/m.height);cv.getContext('2d').drawImage(m,(cv.width-m.width*q)/2,(cv.height-m.height*q)/2,m.width*q,m.height*q)}BGC[key]=cv.toDataURL('image/jpeg',.82);applyWp();document.dispatchEvent(new Event('bgready'))};m.src=u;return u}
+function bgShown(u){const bl=D.bgBlur||0,key=bl+'|'+u;if(key in BGC)return BGC[key]||u;BGC[key]='';const m=new Image;m.onload=()=>{let cv;cv=document.createElement('canvas');cv.width=900;cv.height=Math.round(900*bgR());const q=Math.max((cv.width+4*bl)/m.width,(cv.height+4*bl)/m.height),x=cv.getContext('2d');if(bl)x.filter='blur('+bl+'px)';x.drawImage(m,(cv.width-m.width*q)/2,(cv.height-m.height*q)/2,m.width*q,m.height*q);BGC[key]=cv.toDataURL('image/jpeg',.82);applyWp();document.dispatchEvent(new Event('bgready'))};m.src=u;return u}
 const bgSize=()=>'max(112vw,'+(112/bgR()).toFixed(1)+'vh) auto',BGPOS='calc(50% + var(--dx,0px)) calc(50% + var(--dy,0px))';
 (()=>{let b0,g0,x=0,y=0,tx=0,ty=0,on=false;const cl=v=>Math.max(-22,Math.min(22,v)),st=document.documentElement.style,
  step=()=>{x+=(tx-x)*.3;y+=(ty-y)*.3;st.setProperty('--dx',x.toFixed(1)+'px');st.setProperty('--dy',y.toFixed(1)+'px');if(Math.abs(tx-x)+Math.abs(ty-y)>.5)requestAnimationFrame(step);else on=false};
@@ -1692,11 +1692,15 @@ function picker(){const box=sheet2('App background'),g=E('div','bgopts'),th=E('d
   if(cur_=='photos'){ph.forEach(u=>{const i=E('img');i.src=u;th.append(i)});th.append(B('＋',()=>f.click()));sec.append(E('span','','Change every'));[6,12,30].forEach(v=>sec.append(B(v+' s',()=>{D.bgSec=v;save();list()},(D.bgSec||6)==v?'on':'')))}};
  f.onchange=async()=>{const all=(await Promise.all([...f.files].slice(0,6).map(small))).filter(x=>x);if(!all.length)return;const old=D.bgPhotos,om=D.bgMode;D.bgPhotos=all;D.bgMode='photos';try{save();paint();list();window.refreshMore&&refreshMore()}catch(e){D.bgPhotos=old;D.bgMode=om;toast('Photos are too big. Choose fewer.')}};
  const op=E('div','bgx');
- const opts=()=>{op.textContent='';if(D.bgMode!='photos'||!(D.bgPhotos||[]).length)return;const r=E('div','fits');
-  [['fill','Full screen','Edges are cut'],['whole','Whole photo','Soft blur around']].forEach(([v,n,d])=>{const b=B('',()=>{D.bgFit=v;save();paint();opts()},(D.bgFit||'fill')==v?'on':''),i=E('i',v);i.style.setProperty('--u','url("'+D.bgPhotos[0]+'")');b.append(i,E('b','',n),E('small','',d));r.append(b)});
-  const dim=B('◐  Dim the photo',()=>{let el=box;while(el.parentNode&&el.parentNode!==document.body&&el.parentNode.tagName!='MAIN')el=el.parentNode;el.remove();const bar=E('div','dimbar'),n=E('input');n.type='range';n.min=0;n.max=70;n.value=D.bgDim??20;n.oninput=()=>{D.bgDim=+n.value;paint()};bar.append(E('b','','Dim'),n,B('Done',()=>{save();bar.remove()}));document.body.append(bar)},'bgrowx'),
+ const opts=()=>{op.textContent='';if(D.bgMode!='photos'||!(D.bgPhotos||[]).length)return;
+  const pv=E('div','bgprev'),im=E('i'),sh=E('u');im.style.backgroundImage='url("'+D.bgPhotos[0]+'")';pv.append(im,sh,E('span','','Hello! 👋'));
+  const show=()=>{im.style.filter='blur('+(D.bgBlur||0)*.36+'px)';sh.style.opacity=(D.bgDim??20)/100};
+  const slide=(cls,icon,name,max,val,input)=>{const c=E('label','bgsl '+cls),top=E('span'),out=E('em','',val+'%'),n=E('input');n.type='range';n.min=0;n.max=100;n.value=val;top.append(E('b','',icon+'  '+name),out);
+   n.oninput=()=>{out.textContent=n.value+'%';input(+n.value*max/100);show()};n.onchange=()=>{save();paint()};c.append(top,n);return c};
+  const bl=slide('blur','💧','Blur',30,Math.round((D.bgBlur||0)/30*100),v=>D.bgBlur=Math.round(v)),
+  dm=slide('dim','🌙','Darken',70,Math.round((D.bgDim??20)/70*100),v=>{D.bgDim=Math.round(v);paint()}),
   sw=B('📱  Move with the phone',()=>{D.bgSway=D.bgSway===false;save();opts()},'bgrowx sw'+(D.bgSway===false?'':' on'));
-  op.append(E('b','','How the photo fits'),r,dim,sw)};
+  show();op.append(pv,bl,dm,sw)};
  new MutationObserver(opts).observe(g,{childList:true});box.append(g,th,sec,op,f);list();opts()}
 const view=document.getElementById('view'),row=()=>{if(page!='Settings'||sub||view.querySelector('.bgrow'))return;const grid=view.querySelector('.tiles2');if(!grid)return;const b=B('🌈  App background',()=>picker(),'bgrow');b.style.cssText='display:block;width:calc(100% - 24px);margin:12px;padding:16px;border:0;border-radius:22px;background:var(--card);color:var(--tx);font-size:16px;text-align:left';grid.after(b)};
 window.bgSheet=picker;window.bgPaint=paint})();
@@ -1715,6 +1719,8 @@ main.savedbg{background:radial-gradient(at 15% 10%,#8f9bff55,transparent 55%),ra
 .bgopts .pv{display:block;height:104px;border-radius:16px;margin-bottom:8px;background:radial-gradient(at 20% 20%,#ff9fd0,transparent 60%),radial-gradient(at 85% 30%,#8fc4ff,transparent 60%),radial-gradient(at 60% 90%,#9ee8c4,transparent 60%),#e8e2ff;background-size:cover;background-position:center}
 .bgopts .pv.move{background-size:200% 200%;animation:drift 5s ease-in-out infinite alternate}@keyframes drift{0%{background-position:0 0}50%{background-position:100% 40%}100%{background-position:40% 100%}}
 .bgthumbs{display:flex;gap:8px;overflow-x:auto;margin-top:12px}.bgthumbs img,.bgthumbs button{width:52px;height:68px;flex:none;object-fit:cover;border-radius:12px;border:0;background:#8b90981f;color:inherit;font-size:22px}
+.bgprev{position:relative;height:150px;margin:14px 0 4px;border-radius:24px;overflow:hidden}.bgprev i,.bgprev u{position:absolute;inset:0;background-size:cover;background-position:center}.bgprev i{inset:-24px}.bgprev u{background:#000}.bgprev span{position:absolute;left:14px;bottom:14px;padding:9px 14px;border-radius:18px;background:#0a0e1a8c;color:#fff}
+.bgsl{display:block;margin-top:10px;padding:14px 16px;border-radius:22px;color:#fff}.bgsl.blur{background:linear-gradient(135deg,#1f8fff,#5b6cff)}.bgsl.dim{background:linear-gradient(135deg,#3b2a78,#161a3a)}.bgsl span{display:flex;justify-content:space-between}.bgsl em{font-style:normal}.bgsl input{width:100%;margin-top:10px;accent-color:#fff;background:transparent!important;border:0!important;padding:0!important}
 .bgsec{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.bgsec:empty{display:none}.bgsec span{flex:1}.bgsec button{padding:8px 14px;border-radius:20px;border:0;background:#8b90981f;color:inherit}.bgsec button.on{background:linear-gradient(135deg,#3D7BFF,#7C4DF0);color:#fff}
 .rlist button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 10px;border:0;border-radius:20px;background:none;color:inherit;text-align:left;font-size:16px}
 .rlist button.on{background:#6a5cff1c}.rlist i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;flex:none}.rlist span{flex:1;min-width:0}.rlist b,.rlist small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rlist small{opacity:.55;font-size:12px}.rlist em{font-style:normal;color:#6a5cff;font-size:20px;font-weight:700}
