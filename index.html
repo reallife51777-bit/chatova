@@ -1410,49 +1410,78 @@ async function incoming(r,c,handled){const[type,id,i,n,d]=r.body.slice(CALL.leng
  const data=JSON.parse(await unzip(a.join('')));
  if(type=='offer'){if(dead[id]){if(!handled.has(id))missed(c,r.id,r.created_at);return}if(live){signal(c.uid,'end',id).catch(()=>{});return}screen(c,data.video,id,data.sdp,()=>missed(c,r.id,r.created_at))}
  else if(live&&live.id==id){if(type=='answer')live.answered(data.sdp);else if(type=='reoffer')live.reoffer(data.sdp);else if(type=='reanswer')live.reanswer(data.sdp)}}
-function screen(c,video,id,offer,miss){const E_=t=>document.createElement(t),o=E_('div'),far=E_('video'),near=E_('video'),head=E_('div'),name=E_('b'),st=E_('span'),row=E_('div');
- let pc,stream,timer,limit,tone,lost,answeredByMe=false,bad=false,again,closed=false,face='user',start=0;
- o.className='shade dyn';o.style.cssText='position:fixed;inset:0;z-index:60;padding:0;display:block;background:linear-gradient(#1b2440,#0b0e18);color:#fff';
+const IC={mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',micOff:'M3 3l18 18M9 9v2a3 3 0 0 0 5 2M15 9V6a3 3 0 0 0-6-1M5 11a7 7 0 0 0 11 6M12 18v3',
+ cam:'M3 7h12v10H3zM15 10l6-3v10l-6-3',camOff:'M3 3l18 18M3 7h4M11 7h4v6M15 17H3V7M15 10l6-3v10l-3-1.5',flip:'M7 7h10l3 3M17 17H7l-3-3M20 6v4h-4M4 18v-4h4',
+ end:'M3 15c5-6 13-6 18 0l-3 3-3-2v-3q-3-1-6 0v3l-3 2z',yes:'M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4C11 20 4 13 5 4z',back:'M19 12H5M11 6l-6 6 6 6'};
+function screen(c,video,id,offer,miss){const E_=t=>document.createElement(t),o=E_('div'),far=E_('video'),near=E_('video'),mid=E_('div'),av=E_('span'),head=E_('div'),name=E_('b'),st=E_('span'),row=E_('div'),mini=E_('button');
+ let pc,stream,timer,limit,tone,lost,answeredByMe=false,bad=false,again,closed=false,face='user',start=0,dc,sender,camOn=video,farCam=video,live_=false;
+ o.className='calls dyn';o.style.cssText='z-index:60;padding:0';o.style.setProperty('--h',hue(c.n));
  far.autoplay=far.playsInline=near.autoplay=near.playsInline=near.muted=true;
- far.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover'+(video?'':';opacity:0;pointer-events:none');
- near.style.cssText='position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 96px);width:104px;height:150px;object-fit:cover;border-radius:16px;background:#000;display:none';
- head.style.cssText='position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 28px);display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:0 1px 6px #000';
- name.style.fontSize='24px';name.textContent=c.n;head.append(name,st);
- row.style.cssText='position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);display:flex;justify-content:center;gap:22px';
- const btn=(label,bg,fn)=>{const b=E_('button');b.type='button';b.textContent=label;b.style.cssText='width:72px;height:72px;border-radius:50%;border:0;padding:0;color:#fff;font-size:13px;background:'+bg;b.onclick=e=>{e.stopPropagation();fn(b)};return b};
- const say=t=>st.textContent=t;
+ far.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;opacity:0;pointer-events:none';
+ near.style.cssText='position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 72px);width:104px;height:150px;object-fit:cover;border-radius:16px;background:#000;display:none';
+ mid.style.cssText='position:absolute;left:0;right:0;top:50%;transform:translateY(-60%);display:flex;flex-direction:column;align-items:center;gap:12px';
+ av.className='big ring';av.textContent=c.n[0].toUpperCase();tint(av,c.n);pic(av,c.photo);
+ head.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:0 1px 6px #000a';
+ name.style.fontSize='26px';name.textContent=c.n.split(' @')[0];st.style.fontSize='16px';head.append(name,st);mid.append(av,head);
+ row.style.cssText='position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 32px);display:flex;justify-content:center;gap:20px';
+ const icon=d=>'<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+ const btn=(d,label,bg,fn)=>{const b=E_('button');b.type='button';b.ariaLabel=label;b.innerHTML=icon(d);b.style.cssText='width:64px;height:64px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;background:'+bg;b.onclick=e=>{e.stopPropagation();fn(b)};return b};
+ const paint=(b,off,d,label)=>{b.innerHTML=icon(d);b.ariaLabel=label;b.style.background=off?'#fff':'#ffffff30';b.style.color=off?'#111':'#fff'};
+ // back arrow: hide the call screen and keep talking
+ const back=btn(IC.back,'Back to the app','#ffffff26',()=>{o.style.display='none';mini.hidden=false});back.style.cssText+=';position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px';
+ mini.type='button';mini.hidden=true;mini.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:61;border:0;border-radius:22px;padding:9px 18px;background:#30A46C;color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 4px 16px #0006';
+ mini.onclick=e=>{e.stopPropagation();mini.hidden=true;o.style.display=''};
+ const look=()=>{const on=live_&&farCam;far.style.opacity=on?1:0;av.style.display=on?'none':'';mid.style.top=on?'15%':'50%'};
+ const share=()=>{if(dc&&dc.readyState=='open')dc.send(JSON.stringify({cam:camOn}))};
+ const say=t=>{st.textContent=t;mini.textContent='↩ '+name.textContent+' · '+t};
  const TONES={wait:[2000,[[350,0,.12]]],ringback:[4000,[[425,0,1.3]]],incoming:[2400,[[660,0,.18],[880,.22,.18],[1100,.44,.3],[660,.9,.18],[880,1.12,.18],[1100,1.34,.3]]],lost:[1600,[[520,0,.15],[330,.22,.25]]]};
  const quiet=()=>{if(tone){clearInterval(tone.t);tone.ctx&&tone.ctx.close();tone=null;navigator.vibrate&&navigator.vibrate(0)}};
  const sound=kind=>{quiet();const[every,notes]=TONES[kind];tone={kind};try{tone.ctx=new AudioContext;tone.ctx.resume()}catch(e){}
   const beep=()=>{if(kind=='incoming')navigator.vibrate&&navigator.vibrate([400,200,400]);try{const x=tone.ctx;for(const[f,at,len]of notes){const g=x.createGain(),s=x.createOscillator();g.gain.value=kind=='wait'?.04:.08;s.frequency.value=f;s.connect(g).connect(x.destination);s.start(x.currentTime+at);s.stop(x.currentTime+at+len)}}catch(e){}};
   beep();tone.t=setInterval(beep,every)};
- const close=(why,tell)=>{if(closed)return;closed=true;dead[id]=1;if(offer&&!answeredByMe&&why!='Declined')miss();quiet();clearTimeout(limit);clearTimeout(lost);clearTimeout(again);clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());if(pc)pc.close();if(tell)signal(c.uid,'end',id).catch(()=>{});live=null;say(why||'Call ended');row.textContent='';setTimeout(()=>o.remove(),1500)};
- const hang=label=>btn(label,'#E5484D',()=>close('Call ended',true));
+ const close=(why,tell)=>{if(closed)return;closed=true;dead[id]=1;if(offer&&!answeredByMe&&why!='Declined')miss();quiet();clearTimeout(limit);clearTimeout(lost);clearTimeout(again);clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());if(pc)pc.close();if(tell)signal(c.uid,'end',id).catch(()=>{});live=null;say(why||'Call ended');row.textContent='';back.remove();setTimeout(()=>{o.remove();mini.remove()},1500)};
+ const hang=()=>btn(IC.end,'End call','#E5484D',()=>close('Call ended',true));
  const clock=()=>{if(bad)return;const s=Math.floor((Date.now()-start)/1000);say(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))};
- const connected=()=>{clearTimeout(lost);clearTimeout(again);clearTimeout(limit);quiet();bad=false;if(!start){start=Date.now();timer=setInterval(clock,1000)}clock()};
+ const connected=()=>{clearTimeout(lost);clearTimeout(again);clearTimeout(limit);quiet();bad=false;live_=true;look();if(!start){start=Date.now();timer=setInterval(clock,1000)}clock()};
  const restart=async()=>{if(closed||!bad||offer)return;try{await pc.setLocalDescription(await pc.createOffer({iceRestart:true}));await gathered();if(closed||!bad)return;await signal(c.uid,'reoffer',id,{sdp:pc.localDescription.sdp})}catch(e){}if(!closed&&bad){clearTimeout(again);again=setTimeout(restart,8000)}};
  const broken=()=>{if(bad)return;bad=true;say('Reconnecting…');sound('lost');lost=setTimeout(()=>close('Connection lost',true),30000);again=setTimeout(restart,3000)};
- const controls=()=>{row.textContent='';row.append(btn('Mute','#ffffff30',b=>{const t=stream&&stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;b.textContent=t.enabled?'Mute':'Unmute'}));
-  if(video)row.append(btn('Camera off','#ffffff30',b=>{const t=stream&&stream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;b.textContent=t.enabled?'Camera off':'Camera on'}),btn('Flip','#ffffff30',flip));
-  row.append(hang('End'))};
- async function flip(){const next=face=='user'?'environment':'user',old=stream&&stream.getVideoTracks()[0];if(!old)return;old.stop();let t;try{t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:next}})).getVideoTracks()[0];face=next}catch(e){try{t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:face}})).getVideoTracks()[0]}catch(x){return toast('Camera is not available')}}
-  if(closed)return t.stop();stream.removeTrack(old);stream.addTrack(t);near.srcObject=stream;const s=pc.getSenders().find(s=>s.track&&s.track.kind=='video');s&&s.replaceTrack(t)}
+ const controls=()=>{row.textContent='';
+  const mute=btn(IC.mic,'Mute','#ffffff30',b=>{const t=stream&&stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;paint(b,!t.enabled,t.enabled?IC.mic:IC.micOff,t.enabled?'Mute':'Unmute')});
+  const cam=btn(camOn?IC.cam:IC.camOff,'Camera on or off',camOn?'#ffffff30':'#fff',toggleCam);if(!camOn)cam.style.color='#111';
+  row.append(cam,btn(IC.flip,'Switch camera','#ffffff30',flip),mute,hang())};
+ const camera=async()=>(await navigator.mediaDevices.getUserMedia({video:{facingMode:face}})).getVideoTracks()[0];
+ const useTrack=async t=>{stream.getVideoTracks().forEach(x=>{x.stop();stream.removeTrack(x)});if(t)stream.addTrack(t);near.srcObject=t?stream:null;near.style.display=t?'block':'none';if(sender)await sender.replaceTrack(t)};
+ let busyCam=false;
+ async function toggleCam(b){if(!stream||busyCam||closed)return;busyCam=true;try{if(camOn){await useTrack(null);camOn=false}else{const t=await camera();if(closed)return t.stop();await useTrack(t);camOn=true}paint(b,!camOn,camOn?IC.cam:IC.camOff,'Camera on or off');share()}catch(e){toast('Camera is not available')}finally{busyCam=false}}
+ async function flip(){if(!stream||busyCam||closed)return;face=face=='user'?'environment':'user';if(!camOn)return toast(face=='user'?'Front camera':'Back camera');busyCam=true;
+  try{await useTrack(null);const t=await camera();if(closed)return t.stop();await useTrack(t)}catch(e){face=face=='user'?'environment':'user';try{await useTrack(await camera())}catch(x){camOn=false;share();toast('Camera is not available')}}finally{busyCam=false}}
  async function setup(){stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:face}:false});if(closed){stream.getTracks().forEach(t=>t.stop());throw 0}
-  if(video){near.srcObject=stream;near.style.display='block'}pc=new RTCPeerConnection({iceServers:ICE});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-  pc.ontrack=e=>{far.srcObject=e.streams[0];far.play().catch(()=>{})};
+  if(video){near.srcObject=stream;near.style.display='block'}pc=new RTCPeerConnection({iceServers:ICE});pc.addTrack(stream.getAudioTracks()[0],stream);
+  dc=pc.createDataChannel('s',{negotiated:true,id:0});dc.onopen=share;dc.onmessage=e=>{farCam=!!JSON.parse(e.data).cam;look()};
+  if(!offer)sender=pc.addTransceiver(stream.getVideoTracks()[0]||'video',{direction:'sendrecv',streams:[stream]}).sender;
+  const remote=new MediaStream;pc.ontrack=e=>{remote.addTrack(e.track);far.srcObject=remote;far.play().catch(()=>{})};
   pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s=='connected')connected();else if(start&&(s=='disconnected'||s=='failed'))broken();else if(s=='failed')close('Could not connect on this network',true)}}
  const gathered=()=>new Promise(res=>{if(pc.iceGatheringState=='complete')return res();const t=setTimeout(res,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(t);res()}})});
  const fail=e=>{if(closed)return;console.warn(e);close(!stream?'Allow the microphone'+(video?' and camera':'')+' and try again':'Call failed. Check the internet.',true)};
  const wait=()=>{clearTimeout(limit);limit=setTimeout(()=>close('Could not connect',true),30000)};
- let rang=false;async function dial(){try{say('Starting…');await setup();await pc.setLocalDescription(await pc.createOffer());await gathered();if(closed)return;await signal(c.uid,'offer',id,{video,sdp:pc.localDescription.sdp});if(closed)return signal(c.uid,'end',id).catch(()=>{});if(!rang){say(c.status=='online'?'Calling…':'Offline · waiting…');sound('wait')}limit=setTimeout(()=>close('No answer',true),45000)}catch(e){fail(e)}}
- async function accept(){answeredByMe=true;try{quiet();clearTimeout(limit);say('Connecting…');controls();await setup();await pc.setRemoteDescription({type:'offer',sdp:offer});await pc.setLocalDescription(await pc.createAnswer());await gathered();if(closed)return;wait();await signal(c.uid,'answer',id,{sdp:pc.localDescription.sdp})}catch(e){fail(e)}}
+ let rang=false;async function dial(){try{say('Starting…');await setup();await pc.setLocalDescription(await pc.createOffer());await gathered();if(closed)return;await signal(c.uid,'offer',id,{video,sdp:pc.localDescription.sdp});edge({method:'POST',body:JSON.stringify({to:c.uid})}).catch(()=>{});if(closed)return signal(c.uid,'end',id).catch(()=>{});if(!rang){say(c.status=='online'?'Calling…':'Offline · waiting…');sound('wait')}limit=setTimeout(()=>close('No answer',true),60000)}catch(e){fail(e)}}
+ async function accept(){answeredByMe=true;try{quiet();clearTimeout(limit);say('Connecting…');controls();await setup();await pc.setRemoteDescription({type:'offer',sdp:offer});const v=pc.getTransceivers().find(t=>t.receiver.track.kind=='video');if(v){v.direction='sendrecv';v.sender.setStreams&&v.sender.setStreams(stream);sender=v.sender;await sender.replaceTrack(stream.getVideoTracks()[0]||null)}await pc.setLocalDescription(await pc.createAnswer());await gathered();if(closed)return;wait();await signal(c.uid,'answer',id,{sdp:pc.localDescription.sdp})}catch(e){fail(e)}}
  live={id,close,ringing:()=>{if(rang||offer||answeredByMe)return;rang=true;say('Ringing…');sound('ringback')},
  reoffer:async sdp=>{if(!offer||!pc||closed)return;try{await pc.setRemoteDescription({type:'offer',sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered();if(!closed)await signal(c.uid,'reanswer',id,{sdp:pc.localDescription.sdp})}catch(e){console.warn(e)}},
  reanswer:async sdp=>{if(offer||!pc||closed||pc.signalingState!='have-local-offer')return;try{await pc.setRemoteDescription({type:'answer',sdp})}catch(e){console.warn(e)}},
  answered:async sdp=>{if(!pc||pc.remoteDescription)return;quiet();say('Connecting…');wait();try{await pc.setRemoteDescription({type:'answer',sdp})}catch(e){fail(e)}}};
- o.onclick=e=>e.stopPropagation();o.append(far,near,head,row);document.body.append(o);
- if(offer){say('Incoming '+(video?'video':'voice')+' call');row.append(btn('Decline','#E5484D',()=>close('Declined',true)),btn('Accept','#30A46C',accept));sound('incoming');signal(c.uid,'ringing',id).catch(()=>{});limit=setTimeout(()=>close('Missed call'),45000)}
+ o.onclick=e=>e.stopPropagation();o.append(far,mid,near,back,row);document.body.append(o,mini);
+ if(offer){say('Incoming '+(video?'video':'voice')+' call');row.append(btn(IC.end,'Decline','#E5484D',()=>close('Declined',true)),btn(IC.yes,'Accept','#30A46C',accept));sound('incoming');signal(c.uid,'ringing',id).catch(()=>{});limit=setTimeout(()=>close('Missed call'),55000)}
  else{controls();dial()}}
+const edge=async(opt={})=>{const k=await token(),r=await fetch(SB+'/functions/v1/push',{...opt,headers:{apikey:SK,Authorization:'Bearer '+k,'Content-Type':'application/json'}});if(!r.ok)throw r.status;return r.json()};
+let pushed='';
+async function pushOn(){if(!me()||pushed==me()||!('serviceWorker'in navigator)||!('PushManager'in window)||Notification.permission!='granted')return;const id=me();pushed=id;
+ try{await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(!s){const{key}=await edge(),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw})}
+  const j=s.toJSON();await api('rpc/save_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})})}catch(e){console.warn('push',e);pushed=''}}
+async function pushOff(){pushed='';try{const reg=await navigator.serviceWorker.getRegistration(),s=reg&&await reg.pushManager.getSubscription();s&&await s.unsubscribe()}catch(e){}}
+// Android only shows the permission question after a tap
+document.addEventListener('click',()=>{if(!me()||!window.Notification)return;if(Notification.permission=='default')Notification.requestPermission().then(pushOn);else pushOn()},true);
 const demoCall=call;call=kind=>{if(!cur||!cur.uid)return demoCall(kind);if(live)return;if(!window.RTCPeerConnection||!window.CompressionStream)return toast('Calls are not supported in this browser');screen(cur,kind=='Video',crypto.randomUUID())};
 addEventListener('pagehide',()=>{live&&live.close('Call ended',true)});
 async function sync(){if(!me()){if(ws){ws.close();ws=null}return}if(busy){again=true;return}busy=true;
@@ -1489,7 +1518,7 @@ const before=send;send=o=>{const c=cur;if(!c||!c.uid)return before(o);
  if(o.kind)return sendMedia(c,o);if(!o.t)return;
  const m={t:o.t,time:now(),r:reply,wait:true};c.m.push(m);reply=null;save();draw();
  api('messages',{method:'POST',body:JSON.stringify({recipient:c.uid,body:o.t}),headers:{Prefer:'return=minimal'}}).then(()=>{c.m.splice(c.m.indexOf(m),1);sync()}).catch(()=>{c.m.splice(c.m.indexOf(m),1);save();draw();$('m').value=o.t;toast('Not sent. Check the internet.')})};
-let last='';setInterval(()=>{if(document.hidden)return;const id=me()||'';if(id!=last){last=id;if(ws){ws.close();ws=null}ticks=0}if(!id)return;if(ticks%30==0)ping();if(ticks%10==0)sync();ticks++},1000);
+let last='';setInterval(()=>{if(document.hidden)return;const id=me()||'';if(id!=last){if(last&&!id)pushOff();last=id;if(ws){ws.close();ws=null}ticks=0}if(!id)return;if(ticks%30==0)ping();if(ticks%10==0)sync();ticks++},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){ping();sync()}});
 })();
 </script>
